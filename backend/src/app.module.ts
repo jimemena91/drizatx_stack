@@ -21,6 +21,7 @@ import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { TerminalModule } from "./modules/terminal/terminal.module";
 import { PrintModule } from "./modules/print/print.module";
 import { DailyClosingModule } from "./modules/daily-closing/daily-closing.module";
+import { MonthlyReportModule } from "./modules/monthly-report/monthly-report.module";
 import { BusinessDateModule } from "./modules/business-date/business-date.module";
 
 @Module({
@@ -53,6 +54,7 @@ import { BusinessDateModule } from "./modules/business-date/business-date.module
     TerminalModule,
     PrintModule,
     DailyClosingModule,
+    MonthlyReportModule,
     BusinessDateModule,
   ],
   providers: [DatabaseConfig],
