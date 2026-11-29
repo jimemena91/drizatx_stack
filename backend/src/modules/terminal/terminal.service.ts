@@ -83,6 +83,7 @@ constructor(
         ticketNumber: payload.ticketNumber,
         serviceName: payload.serviceName,
         clientName: payload.clientName ?? null,
+        trackingUrl: payload.trackingUrl ?? null,
       },
     })
 

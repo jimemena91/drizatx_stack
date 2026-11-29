@@ -21,4 +21,9 @@ export class PrintTicketDto {
   @IsOptional()
   @IsString()
   clientName?: string
+
+  // Enlace de seguimiento (el del QR) para que el puente de impresión lo imprima en el ticket.
+  @IsOptional()
+  @IsString()
+  trackingUrl?: string
 }

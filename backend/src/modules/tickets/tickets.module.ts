@@ -29,6 +29,8 @@ import { TicketEvent } from '../../entities/ticket-event.entity';
 import { TicketEventsService } from './ticket-events.service';
 import { TicketEventsSubscriber } from './ticket-events.subscriber';
 import { TicketRouteController } from './ticket-route.controller';
+import { TicketTrackingService } from './ticket-tracking.service';
+import { TicketTrackingController } from './ticket-tracking.controller';
 
 @Module({
   imports: [
@@ -60,8 +62,14 @@ import { TicketRouteController } from './ticket-route.controller';
     AttentionAlertLogScheduler,
     TicketEventsService,
     TicketEventsSubscriber,
+    TicketTrackingService,
   ],
-  controllers: [TicketsController, AttentionAlertLogController, TicketRouteController],
+  controllers: [
+    TicketsController,
+    AttentionAlertLogController,
+    TicketRouteController,
+    TicketTrackingController,
+  ],
   exports: [TicketsService, TypeOrmModule],
 })
 export class TicketsModule {}
