@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { useQueue } from "@/contexts/queue-context"
-import { type Ticket, Status, type TicketWithRelations } from "@/lib/types"
+import { type Ticket, type TicketWithTracking, Status, type TicketWithRelations } from "@/lib/types"
 import { apiClient, ApiError } from "@/lib/api-client"
 import { notificationService } from "@/lib/notification-service"
 import { audioService } from "@/lib/audio-service"
@@ -320,6 +320,11 @@ export function useTickets(opts: UseTicketsOptions = {}) {
             clientId: clientId ?? null,
           })
           const newTicket = normalizeTicket(createdRaw)
+          // Token del QR de seguimiento: llega solo al emitir el turno.
+          const trackingToken = (createdRaw as { trackingToken?: unknown } | null)?.trackingToken
+          if (typeof trackingToken === "string" && trackingToken) {
+            ;(newTicket as TicketWithTracking).trackingToken = trackingToken
+          }
 
           if (!newTicket.number || !newTicket.number.trim()) {
             const svc = state.services.find((s) => s.id === serviceId)

@@ -194,6 +194,9 @@ export interface Ticket {
   requeuedAt?: string | Date | null
 }
 
+/** Ticket recién emitido por el terminal público: trae el token del QR de seguimiento. */
+export type TicketWithTracking = Ticket & { trackingToken?: string | null }
+
 export interface SystemSetting {
   id: number
   key: string

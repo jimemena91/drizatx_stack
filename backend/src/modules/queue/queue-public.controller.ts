@@ -6,6 +6,7 @@ import { Operator } from '../../entities/operator.entity';
 import { Service as ServiceEntity } from '../../entities/service.entity';
 import { Client } from '../../entities/client.entity';
 import { QueueEventsService } from '../queue-events/queue-events.service';
+import { buildTrackingToken } from '../../common/tracking-token';
 
 export type QueuePublicDashboardTicket = {
   id: number;
@@ -232,7 +233,7 @@ export class QueuePublicController {
   async enqueuePublicTicket(
     @Body('serviceId') rawServiceId?: number | string,
     @Body('clientId') rawClientId?: number | string | null,
-  ): Promise<QueuePublicDashboardTicket> {
+  ): Promise<QueuePublicDashboardTicket & { trackingToken: string }> {
     const serviceId = Number(rawServiceId);
     if (!Number.isInteger(serviceId) || serviceId <= 0) {
       throw new BadRequestException('serviceId es requerido');
@@ -253,7 +254,8 @@ export class QueuePublicController {
     if (!mapped) {
       throw new BadRequestException('No se pudo generar el ticket');
     }
-    return mapped;
+    // Token para el QR de seguimiento: solo se entrega al emitir el turno.
+    return { ...mapped, trackingToken: buildTrackingToken(mapped.id) };
   }
 
 }

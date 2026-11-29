@@ -18,6 +18,6 @@ import { TicketEvent } from '../../entities/ticket-event.entity';
   ],
   controllers: [ReportsController],
   providers: [ReportsService, ReportsExcelService, ReportsAbsencesService, PermissionsGuard],
-  exports: [ReportsService],
+  exports: [ReportsService, ReportsExcelService],
 })
 export class ReportsModule {}

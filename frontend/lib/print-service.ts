@@ -2,10 +2,11 @@ export async function sendTicketToPrinter(params: {
   ticket: { number: string; id: number };
   service: { name: string; id: number };
   client?: { name?: string | null };
+  trackingUrl?: string | null;
   printWebhookUrl: string;
   printWebhookToken: string;
 }) {
-  const { ticket, service, client, printWebhookUrl, printWebhookToken } = params;
+  const { ticket, service, client, trackingUrl, printWebhookUrl, printWebhookToken } = params;
 
   try {
     const res = await fetch(printWebhookUrl, {
@@ -20,6 +21,7 @@ export async function sendTicketToPrinter(params: {
         ticketId: ticket.id,
         serviceId: service.id,
         clientName: client?.name ?? undefined,
+        trackingUrl: trackingUrl ?? undefined,
       }),
     });
 

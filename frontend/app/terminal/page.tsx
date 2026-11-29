@@ -11,7 +11,8 @@ import { useClients } from "@/hooks/use-clients"
 import { useSystemSettings } from "@/hooks/use-system-settings"
 import { sendTicketToPrinter } from "@/lib/print-service"
 import { cn } from "@/lib/utils"
-import { type Ticket as TicketType, type Service } from "@/lib/types"
+import { type Ticket as TicketType, type TicketWithTracking, type Service } from "@/lib/types"
+import { QRCodeSVG } from "qrcode.react"
 import "./terminal-halloween.css"
 
 const PRIORITY_AUDIENCE: Array<{ label: string; symbol: string }> = [
@@ -70,12 +71,19 @@ function PriorityAudienceIcons({
   )
 }
 
+// Enlace del QR de seguimiento: el cliente lo abre desde el celular, sin sesión.
+function buildTrackingUrl(ticket: TicketType): string | null {
+  const token = (ticket as TicketWithTracking).trackingToken
+  if (!token || typeof window === "undefined") return null
+  return `${window.location.origin}/seguimiento/${token}`
+}
+
 export default function TerminalPage() {
   // --- Estado principal ---
   const [selectedService, setSelectedService] = useState<number | null>(null)
   const [showTicket, setShowTicket] = useState(false)
   const [activeTicketInfo, setActiveTicketInfo] = useState<
-    { ticket: TicketType; service: Service; clientName?: string | null } | null
+    { ticket: TicketType; service: Service; clientName?: string | null; trackingUrl?: string | null } | null
   >(null)
   const [creating, setCreating] = useState(false)
 
@@ -246,6 +254,7 @@ export default function TerminalPage() {
         ticket: { id: activeTicketInfo.ticket.id, number: activeTicketInfo.ticket.number },
         service: { id: activeTicketInfo.service.id, name: activeTicketInfo.service.name },
         client: activeTicketInfo.clientName ? { name: activeTicketInfo.clientName } : undefined,
+        trackingUrl: activeTicketInfo.trackingUrl ?? null,
         printWebhookUrl: effectivePrintWebhookUrl,
         printWebhookToken: effectivePrintWebhookToken,
       })
@@ -363,6 +372,7 @@ export default function TerminalPage() {
         ticket: normalizedTicket,
         service: fallbackService,
         clientName: normalizedClientName,
+        trackingUrl: buildTrackingUrl(newTicket),
       })
 
       setShowTicket(true)
@@ -463,6 +473,7 @@ export default function TerminalPage() {
         ticket: normalizedTicket,
         service: fallbackService,
         clientName: normalizedClientName,
+        trackingUrl: buildTrackingUrl(newTicket),
       })
       setShowTicket(true)
 
@@ -629,6 +640,17 @@ export default function TerminalPage() {
                   {isPriorityService(generatedService) && <PriorityAudienceIcons size="sm" className="mt-1" />}
                   {hasConfiguredLocation && <p className="text-sm text-gray-600">Lugar: {kioskLocationName}</p>}
                 </div>
+
+                {activeTicketInfo?.trackingUrl && (
+                  <div className="space-y-2" data-testid="tracking-qr">
+                    <div className="inline-block rounded-lg border border-gray-200 bg-white p-3">
+                      <QRCodeSVG value={activeTicketInfo.trackingUrl} size={144} />
+                    </div>
+                    <p className="text-sm text-gray-700">
+                      Escaneá el código con tu celular para seguir tu turno y esperar donde quieras.
+                    </p>
+                  </div>
+                )}
 
                 <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800">
                   <p className="font-semibold">

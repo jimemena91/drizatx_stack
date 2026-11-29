@@ -18,6 +18,7 @@ const PUBLIC_PATHS = [
   "/display",
   "/terminal", // 👈 la terminal es pública
   "/mobile",
+  "/seguimiento", // seguimiento del turno por QR: el cliente no tiene sesión
   "/favicon.ico",
   "/manifest.webmanifest",
   "/drizatx-icon-512.png",
