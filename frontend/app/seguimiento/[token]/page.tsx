@@ -68,6 +68,162 @@ const TONE: Record<View["tone"], string> = {
   alert: "bg-amber-600",
 }
 
+
+function urlBase64ToUint8Array(base64: string) {
+  const padding = "=".repeat((4 - (base64.length % 4)) % 4)
+  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"))
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0))
+}
+
+type PushState = "hidden" | "ios-install" | "idle" | "working" | "on" | "denied" | "error"
+
+const flagKey = (token: string) => `seguimiento-push:${token}`
+const readFlag = (token: string) => {
+  try {
+    return localStorage.getItem(flagKey(token)) === "1"
+  } catch {
+    return false
+  }
+}
+const writeFlag = (token: string, on: boolean) => {
+  try {
+    if (on) localStorage.setItem(flagKey(token), "1")
+    else localStorage.removeItem(flagKey(token))
+  } catch {
+    /* sin storage: solo se pierde el recordatorio de "ya activado" */
+  }
+}
+
+/** Avisos push: llegan con el celular bloqueado o usando otra app. */
+function PushAlerts({ token }: { token: string }) {
+  const [state, setState] = useState<PushState>("hidden")
+  const keyRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const ua = navigator.userAgent
+        const isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+        const standalone =
+          window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true
+        const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
+
+        const res = await fetch("/api/track-push/key", { cache: "no-store" })
+        const cfg = res.ok ? ((await res.json()) as { enabled: boolean; publicKey: string | null }) : null
+        if (cancelled || !cfg?.enabled || !cfg.publicKey) return
+        keyRef.current = cfg.publicKey
+
+        if (!supported) {
+          if (isIos && !standalone) setState("ios-install")
+          return
+        }
+        if (Notification.permission === "denied") {
+          setState("denied")
+          return
+        }
+        const reg = await navigator.serviceWorker.register("/seguimiento/sw.js", { scope: "/seguimiento/" })
+        const existing = await reg.pushManager.getSubscription()
+        if (!cancelled) setState(existing && Notification.permission === "granted" && readFlag(token) ? "on" : "idle")
+      } catch {
+        if (!cancelled) setState("hidden")
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [token])
+
+  const enable = async () => {
+    setState("working")
+    try {
+      const permission = await Notification.requestPermission()
+      if (permission !== "granted") {
+        setState(permission === "denied" ? "denied" : "idle")
+        return
+      }
+      const reg = await navigator.serviceWorker.ready
+      const sub =
+        (await reg.pushManager.getSubscription()) ??
+        (await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyRef.current ?? "") as BufferSource,
+        }))
+      const res = await fetch(`/api/track-push/${encodeURIComponent(token)}/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sub.toJSON()),
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      writeFlag(token, true)
+      setState("on")
+    } catch {
+      setState("error")
+    }
+  }
+
+  const disable = async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready
+      const sub = await reg.pushManager.getSubscription()
+      if (sub) {
+        await fetch(`/api/track-push/${encodeURIComponent(token)}/unsubscribe`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: sub.endpoint }),
+        })
+      }
+    } catch {
+      /* si falla, igual dejamos de mostrarlo como activo */
+    }
+    writeFlag(token, false)
+    setState("idle")
+  }
+
+  if (state === "hidden") return null
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4 text-center space-y-2" data-testid="push-alerts">
+      {state === "ios-install" && (
+        <p className="text-sm text-slate-600">
+          Para recibir avisos en iPhone: tocá <strong>Compartir</strong> y luego <strong>Agregar a pantalla de inicio</strong>.
+          Abrí el turno desde ese ícono y activá los avisos.
+        </p>
+      )}
+      {(state === "idle" || state === "working" || state === "error") && (
+        <>
+          <button
+            type="button"
+            onClick={enable}
+            disabled={state === "working"}
+            className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-medium text-white disabled:opacity-60"
+          >
+            {state === "working" ? "Activando…" : "🔔 Avisarme cuando falten pocos turnos"}
+          </button>
+          <p className="text-xs text-slate-500">
+            Te mandamos una notificación aunque tengas el celular bloqueado o estés usando otra app.
+          </p>
+          {state === "error" && <p className="text-xs text-amber-700">No pudimos activar los avisos. Probá de nuevo.</p>}
+        </>
+      )}
+      {state === "on" && (
+        <>
+          <p className="text-sm font-medium text-emerald-700">✓ Avisos activados</p>
+          <p className="text-xs text-slate-500">Te avisamos cuando falten pocos turnos y cuando te llamen.</p>
+          <button type="button" onClick={disable} className="text-xs text-slate-500 underline">
+            Desactivar
+          </button>
+        </>
+      )}
+      {state === "denied" && (
+        <p className="text-sm text-slate-600">
+          Las notificaciones están bloqueadas para este sitio. Podés habilitarlas desde los ajustes del navegador.
+        </p>
+      )}
+    </div>
+  )
+}
+
 export default function SeguimientoPage() {
   const params = useParams<{ token: string }>()
   const token = params?.token
@@ -114,6 +270,17 @@ export default function SeguimientoPage() {
   }, [load])
 
   useEffect(() => {
+    if (!token) return
+    // Manifest de este turno (para agregarlo a la pantalla de inicio y abrir directo acá).
+    document.querySelectorAll('link[rel="manifest"]').forEach((el) => el.remove())
+    const link = document.createElement("link")
+    link.rel = "manifest"
+    link.href = `/seguimiento/${encodeURIComponent(token)}/manifest`
+    document.head.appendChild(link)
+    return () => link.remove()
+  }, [token])
+
+  useEffect(() => {
     if (!data) return
     document.title = data.status === "CALLED" ? `¡Es tu turno! ${data.number}` : `Turno ${data.number}`
   }, [data])
@@ -157,6 +324,8 @@ export default function SeguimientoPage() {
           <h1 className="text-2xl font-semibold">{view.title}</h1>
           {view.detail && <p className="mt-2 text-white/90">{view.detail}</p>}
         </section>
+
+        {token && data.status === "WAITING" && <PushAlerts token={token} />}
 
         {error === "network" && (
           <p className="text-center text-sm text-amber-700">Sin conexión. Mostramos el último estado conocido.</p>

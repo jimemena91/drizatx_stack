@@ -62,7 +62,7 @@ export class TicketTrackingService {
    * Mismo criterio de orden que usa la cola para llamar: mayor prioridad primero y,
    * a igual prioridad, el que lleva más tiempo en fila (considerando si volvió a la fila).
    */
-  private async countAhead(ticket: Ticket): Promise<number> {
+  async countAhead(ticket: Ticket): Promise<number> {
     const key = ticket.requeuedAt ?? ticket.createdAt;
     const order = 'COALESCE(ticket.requeued_at, ticket.created_at)';
 
