@@ -1,0 +1,170 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useParams } from "next/navigation"
+
+type TrackingStatus =
+  | "WAITING"
+  | "CALLED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "ABSENT"
+  | "DAILY_CLOSED"
+
+type Tracking = {
+  number: string
+  serviceName: string | null
+  status: TrackingStatus
+  ahead: number | null
+  station: string | null
+  issuedAt: string
+  calledAt: string | null
+  updatedAt: string
+}
+
+const POLL_MS = 8000
+
+type View = { tone: "wait" | "go" | "info" | "alert"; title: string; detail: string }
+
+function describe(t: Tracking): View {
+  switch (t.status) {
+    case "WAITING": {
+      const ahead = t.ahead ?? 0
+      if (ahead === 0) {
+        return { tone: "wait", title: "Sos el próximo", detail: "Acercate a la zona de atención y esté atento a la pantalla." }
+      }
+      return {
+        tone: "wait",
+        title: ahead === 1 ? "Falta 1 turno antes que el tuyo" : `Faltan ${ahead} turnos antes que el tuyo`,
+        detail: "Podés esperar donde quieras. Esta página se actualiza sola y te avisamos cuando te llamen.",
+      }
+    }
+    case "CALLED":
+      return {
+        tone: "go",
+        title: "¡Es tu turno!",
+        detail: t.station ? `Pasá por ${t.station}.` : "Acercate a atención.",
+      }
+    case "IN_PROGRESS":
+      return { tone: "info", title: "Te están atendiendo", detail: t.station ? `Puesto: ${t.station}.` : "" }
+    case "COMPLETED":
+      return { tone: "info", title: "Atención finalizada", detail: "¡Gracias por tu visita!" }
+    case "ABSENT":
+      return {
+        tone: "alert",
+        title: "Te llamamos y no te encontramos",
+        detail: "Acercate al personal para que te vuelvan a ubicar en la fila.",
+      }
+    default:
+      return { tone: "info", title: "Este turno ya no está activo", detail: "Si necesitás atención, retirá un número nuevo en el terminal." }
+  }
+}
+
+const TONE: Record<View["tone"], string> = {
+  wait: "bg-indigo-600",
+  go: "bg-emerald-600",
+  info: "bg-slate-700",
+  alert: "bg-amber-600",
+}
+
+export default function SeguimientoPage() {
+  const params = useParams<{ token: string }>()
+  const token = params?.token
+  const [data, setData] = useState<Tracking | null>(null)
+  const [error, setError] = useState<"not-found" | "network" | null>(null)
+  const lastStatus = useRef<TrackingStatus | null>(null)
+
+  const load = useCallback(async () => {
+    if (!token) return
+    try {
+      const res = await fetch(`/api/track/${encodeURIComponent(token)}`, { cache: "no-store" })
+      if (res.status === 404) {
+        setError("not-found")
+        return
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const next = (await res.json()) as Tracking
+      setData(next)
+      setError(null)
+
+      // Aviso en el celular cuando lo llaman
+      if (next.status === "CALLED" && lastStatus.current !== "CALLED") {
+        try {
+          navigator.vibrate?.([300, 150, 300, 150, 600])
+        } catch {
+          /* no soportado */
+        }
+      }
+      lastStatus.current = next.status
+    } catch {
+      setError((prev) => prev ?? "network")
+    }
+  }, [token])
+
+  useEffect(() => {
+    void load()
+    const id = setInterval(() => void load(), POLL_MS)
+    const onVisible = () => document.visibilityState === "visible" && void load()
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [load])
+
+  useEffect(() => {
+    if (!data) return
+    document.title = data.status === "CALLED" ? `¡Es tu turno! ${data.number}` : `Turno ${data.number}`
+  }, [data])
+
+  if (error === "not-found") {
+    return (
+      <main className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+        <div className="max-w-sm text-center space-y-2">
+          <h1 className="text-xl font-semibold text-slate-900">Seguimiento no disponible</h1>
+          <p className="text-slate-600">
+            Este enlace venció o no es válido. Si necesitás atención, retirá un número en el terminal.
+          </p>
+        </div>
+      </main>
+    )
+  }
+
+  if (!data) {
+    return (
+      <main className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+        <p className="text-slate-600">{error === "network" ? "Sin conexión. Reintentando…" : "Cargando tu turno…"}</p>
+      </main>
+    )
+  }
+
+  const view = describe(data)
+
+  return (
+    <main className="min-h-screen bg-slate-50 flex flex-col items-center p-4">
+      <div className="w-full max-w-sm space-y-4 pt-6">
+        <div className="text-center">
+          <p className="text-sm text-slate-500">Tu número de turno</p>
+          <p className="text-6xl font-bold tracking-tight text-slate-900">{data.number}</p>
+          {data.serviceName && <p className="text-slate-600 mt-1">{data.serviceName}</p>}
+        </div>
+
+        <section
+          aria-live="polite"
+          className={`rounded-2xl p-6 text-white text-center shadow-lg ${TONE[view.tone]}`}
+        >
+          <h1 className="text-2xl font-semibold">{view.title}</h1>
+          {view.detail && <p className="mt-2 text-white/90">{view.detail}</p>}
+        </section>
+
+        {error === "network" && (
+          <p className="text-center text-sm text-amber-700">Sin conexión. Mostramos el último estado conocido.</p>
+        )}
+        <p className="text-center text-xs text-slate-400">
+          Actualizado {new Date(data.updatedAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+        </p>
+      </div>
+    </main>
+  )
+}
