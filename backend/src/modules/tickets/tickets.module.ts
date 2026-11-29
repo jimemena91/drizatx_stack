@@ -31,6 +31,9 @@ import { TicketEventsSubscriber } from './ticket-events.subscriber';
 import { TicketRouteController } from './ticket-route.controller';
 import { TicketTrackingService } from './ticket-tracking.service';
 import { TicketTrackingController } from './ticket-tracking.controller';
+import { TrackingPushService } from './tracking-push.service';
+import { TrackingPushController } from './tracking-push.controller';
+import { TrackingPushSubscription } from '../../entities/tracking-push-subscription.entity';
 
 @Module({
   imports: [
@@ -47,6 +50,7 @@ import { TicketTrackingController } from './ticket-tracking.controller';
       AuditLog,
       AttentionAlertLog,
       TicketEvent,
+      TrackingPushSubscription,
     ]),
 
     // Otros módulos (servicios de dominio)
@@ -63,12 +67,14 @@ import { TicketTrackingController } from './ticket-tracking.controller';
     TicketEventsService,
     TicketEventsSubscriber,
     TicketTrackingService,
+    TrackingPushService,
   ],
   controllers: [
     TicketsController,
     AttentionAlertLogController,
     TicketRouteController,
     TicketTrackingController,
+    TrackingPushController,
   ],
   exports: [TicketsService, TypeOrmModule],
 })
