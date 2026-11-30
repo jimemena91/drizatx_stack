@@ -17,6 +17,11 @@ services:
       DATABASE_NAME: drizatx
       FRONTEND_URLS: "https://staging.app.drizatx.com"
       JWT_SECRET: "driza-super-secret-2025"
+      # Opcionales: se toman del .env de esta carpeta; vacías = función apagada.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      TRACKING_PUSH_AHEAD: ${TRACKING_PUSH_AHEAD:-3}
     ports:
       - "3101:3001"
     depends_on:
