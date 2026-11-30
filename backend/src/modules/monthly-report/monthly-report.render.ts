@@ -6,7 +6,8 @@ export interface MonthlyReportData {
   totals: {
     total: number;
     attended: number;
-    absent: number;
+    /** null si el reporte de este entorno no distingue ausentes: se muestra "—" en vez de un 0 falso. */
+    absent: number | null;
     cancelled: number;
   };
   tmeSec: number | null;
@@ -34,8 +35,9 @@ function variation(current: number, previous: number | undefined): string {
 }
 
 export function renderMonthlyEmail(data: MonthlyReportData): { subject: string; html: string; text: string } {
+  const absent = data.totals.absent;
   const absentPct =
-    data.totals.total > 0 ? ((data.totals.absent / data.totals.total) * 100).toFixed(1).replace('.', ',') : '0';
+    absent != null && data.totals.total > 0 ? ((absent / data.totals.total) * 100).toFixed(1).replace('.', ',') : null;
   const attendedVar = variation(data.totals.attended, data.previous?.attended);
 
   const subject = `Resumen de ${data.monthLabel} · ${data.businessName}`;
@@ -78,7 +80,7 @@ export function renderMonthlyEmail(data: MonthlyReportData): { subject: string; 
     ${kpi('Atención promedio', formatDuration(data.tmaSec))}
   </tr><tr>
     ${kpi('Turnos emitidos', num(data.totals.total))}
-    ${kpi('Ausentes', num(data.totals.absent), `${absentPct}% de los turnos`)}
+    ${kpi('Ausentes', absent != null ? num(absent) : '—', absentPct != null ? `${absentPct}% de los turnos` : '')}
     ${kpi('Cancelados', num(data.totals.cancelled))}
   </tr></table>
   <h2 style="font-size:16px;margin:24px 0 8px;">Por servicio</h2>
@@ -94,7 +96,7 @@ export function renderMonthlyEmail(data: MonthlyReportData): { subject: string; 
     `Personas atendidas: ${num(data.totals.attended)}${attendedVar ? ` (${attendedVar})` : ''}`,
     `Espera promedio: ${formatDuration(data.tmeSec)}`,
     `Atención promedio: ${formatDuration(data.tmaSec)}`,
-    `Turnos emitidos: ${num(data.totals.total)} · Ausentes: ${num(data.totals.absent)} (${absentPct}%) · Cancelados: ${num(data.totals.cancelled)}`,
+    `Turnos emitidos: ${num(data.totals.total)} · Ausentes: ${absent != null ? `${num(absent)} (${absentPct}%)` : '—'} · Cancelados: ${num(data.totals.cancelled)}`,
     '',
     'Por servicio:',
     ...data.services.map((s) => `- ${s.serviceName}: ${num(s.productiveAttentions)} atendidos, espera ${formatDuration(s.avgWaitSec)}`),

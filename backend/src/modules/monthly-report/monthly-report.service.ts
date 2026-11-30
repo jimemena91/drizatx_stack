@@ -51,7 +51,8 @@ export class MonthlyReportService {
       totals: {
         total: summary.totals.total,
         attended: summary.totals.attended,
-        absent: summary.totals.absent,
+        // Algunos entornos todavía no traen `absent` en el resumen: mejor "—" que un 0 engañoso.
+        absent: (summary.totals as { absent?: number }).absent ?? null,
         cancelled: summary.totals.cancelled,
       },
       tmeSec: summary.kpis.tmeSec,
