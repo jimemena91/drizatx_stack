@@ -2,21 +2,21 @@ import { NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
 import { TicketTrackingService } from './ticket-tracking.service';
-import { buildTrackingToken } from '@/common/tracking-token';
-import { Status } from '@/common/enums/status.enum';
-import { Ticket } from '@/entities/ticket.entity';
-import { Service as ServiceEntity } from '@/entities/service.entity';
-import { Operator } from '@/entities/operator.entity';
-import { Client } from '@/entities/client.entity';
-import { OperatorService } from '@/entities/operator-service.entity';
-import { OperatorRole } from '@/entities/operator-role.entity';
-import { OperatorShift } from '@/entities/operator-shift.entity';
-import { OperatorAvailability } from '@/entities/operator-availability.entity';
-import { Role } from '@/entities/role.entity';
-import { Permission } from '@/entities/permission.entity';
-import { RolePermission } from '@/entities/role-permission.entity';
-import { AuditLog } from '@/entities/audit-log.entity';
-import { TicketEvent } from '@/entities/ticket-event.entity';
+import { buildTrackingToken } from '../../common/tracking-token';
+import { Status } from '../../common/enums/status.enum';
+import { Ticket } from '../../entities/ticket.entity';
+import { Service as ServiceEntity } from '../../entities/service.entity';
+import { Operator } from '../../entities/operator.entity';
+import { Client } from '../../entities/client.entity';
+import { OperatorService } from '../../entities/operator-service.entity';
+import { OperatorRole } from '../../entities/operator-role.entity';
+import { OperatorShift } from '../../entities/operator-shift.entity';
+import { OperatorAvailability } from '../../entities/operator-availability.entity';
+import { Role } from '../../entities/role.entity';
+import { Permission } from '../../entities/permission.entity';
+import { RolePermission } from '../../entities/role-permission.entity';
+import { AuditLog } from '../../entities/audit-log.entity';
+import { TicketEvent } from '../../entities/ticket-event.entity';
 
 type FakeTicket = Record<string, any>;
 

@@ -3,8 +3,8 @@ jest.mock('web-push', () => ({ setVapidDetails: jest.fn(), sendNotification: jes
 import * as webpush from 'web-push';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
-import { Status } from '@/common/enums/status.enum';
-import { buildTrackingToken } from '@/common/tracking-token';
+import { Status } from '../../common/enums/status.enum';
+import { buildTrackingToken } from '../../common/tracking-token';
 import { isAllowedPushEndpoint, TrackingPushService } from './tracking-push.service';
 
 const send = webpush.sendNotification as jest.Mock;
