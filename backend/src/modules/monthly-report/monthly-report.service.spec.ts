@@ -59,6 +59,14 @@ describe('MonthlyReportService', () => {
     expect(mailer.send.mock.calls[0][0].attachments).toBeUndefined();
   });
 
+  it('si el resumen no trae ausentes muestra "—" y no un 0 falso', async () => {
+    const { service, reports } = build();
+    reports.summary.mockResolvedValue({ ...summary(100), totals: { total: 110, attended: 100, cancelled: 4 } });
+    const { html, text } = renderMonthlyEmail(await service.buildData('2026-11'));
+    expect(html).toMatch(/Ausentes<\/div>\s*<div[^>]*>—</);
+    expect(text).toContain('Ausentes: —');
+  });
+
   it('mes inválido → 400', async () => {
     const { service } = build();
     await expect(service.run({ month: '2026-99', dryRun: true })).rejects.toBeInstanceOf(BadRequestException);
