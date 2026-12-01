@@ -98,6 +98,7 @@ const writeFlag = (token: string, on: boolean) => {
 function PushAlerts({ token }: { token: string }) {
   const [state, setState] = useState<PushState>("hidden")
   const keyRef = useRef<string | null>(null)
+  const [errorDetail, setErrorDetail] = useState("")
 
   useEffect(() => {
     let cancelled = false
@@ -136,19 +137,24 @@ function PushAlerts({ token }: { token: string }) {
 
   const enable = async () => {
     setState("working")
+    setErrorDetail("")
+    let step = "permiso"
     try {
       const permission = await Notification.requestPermission()
       if (permission !== "granted") {
         setState(permission === "denied" ? "denied" : "idle")
         return
       }
+      step = "service-worker"
       const reg = await navigator.serviceWorker.ready
+      step = "registro-push"
       const sub =
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(keyRef.current ?? "") as BufferSource,
         }))
+      step = "servidor"
       const res = await fetch(`/api/track-push/${encodeURIComponent(token)}/subscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -157,7 +163,9 @@ function PushAlerts({ token }: { token: string }) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       writeFlag(token, true)
       setState("on")
-    } catch {
+    } catch (e) {
+      const err = e as { name?: string; message?: string }
+      setErrorDetail(`${step}: ${err?.name ?? "error"} ${String(err?.message ?? "").slice(0, 80)}`.trim())
       setState("error")
     }
   }
@@ -203,7 +211,12 @@ function PushAlerts({ token }: { token: string }) {
           <p className="text-xs text-slate-500">
             Te mandamos una notificación aunque tengas el celular bloqueado o estés usando otra app.
           </p>
-          {state === "error" && <p className="text-xs text-amber-700">No pudimos activar los avisos. Probá de nuevo.</p>}
+          {state === "error" && (
+            <p className="text-xs text-amber-700">
+              No pudimos activar los avisos. Probá de nuevo.
+              {errorDetail && <span className="block break-all text-[10px] text-slate-400">({errorDetail})</span>}
+            </p>
+          )}
         </>
       )}
       {state === "on" && (
