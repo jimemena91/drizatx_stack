@@ -29,6 +29,7 @@ const PUBLIC_PATHS = [
   "/branding",
   "/themes/halloween/display-background.webp",
   "/themes/halloween/terminal-background.webp",
+  "/themes/navidad/",
   "/uploads/display-messages/", // media de publicidades: el display es publico (sin sesion)
   "/icons",
   "/public",
