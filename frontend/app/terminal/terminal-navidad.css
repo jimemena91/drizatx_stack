@@ -173,14 +173,14 @@
   }
 
   /* Ícono del servicio: círculo con aro dorado. */
-  [data-terminal-theme^="navidad-"] .bg-gradient-to-r.from-blue-500 {
+  [data-terminal-theme^="navidad-"] .h-24.w-24.rounded-full.bg-gradient-to-r {
     width: 7.5rem;
     height: 7.5rem;
     border: 3px solid var(--nv-icon-ring);
     background: var(--nv-icon-bg);
     box-shadow: 0 0 22px var(--nv-glow);
   }
-  [data-terminal-theme^="navidad-"] .bg-gradient-to-r.from-blue-500 svg {
+  [data-terminal-theme^="navidad-"] .h-24.w-24.rounded-full.bg-gradient-to-r svg {
     width: 3.6rem;
     height: 3.6rem;
     color: var(--nv-icon-color);
