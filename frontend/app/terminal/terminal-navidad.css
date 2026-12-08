@@ -4,7 +4,7 @@
  * Solo estilos, y solo en pantalla: todo cuelga de [data-terminal-theme^="navidad-"]
  * y está dentro de @media screen, así que no afecta la impresión del ticket
  * (body.terminal-print-mode en globals.css) ni ningún otro tema.
- * Las imágenes salen de /themes/navidad (las mismas del display).
+ * Las imágenes salen de /themes/navidad (fondos provistos por el cliente).
  */
 @media screen {
   [data-terminal-theme="navidad-clasica"] {
@@ -74,40 +74,21 @@
   }
   [data-terminal-theme="navidad-clasica"]::before {
     background:
-      url("/themes/navidad/clasica-esquina.svg") left top / clamp(220px, 28vw, 520px) auto no-repeat,
-      url("/themes/navidad/clasica-pie.svg") left bottom / clamp(150px, 20vw, 360px) auto no-repeat,
+      linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)),
+      url("/themes/navidad/clasica-terminal.webp") center / cover no-repeat,
       var(--nv-bg);
   }
   [data-terminal-theme="navidad-oro"]::before {
     background:
-      url("/themes/navidad/oro-esquina.svg") left top / clamp(240px, 32vw, 600px) auto no-repeat,
-      url("/themes/navidad/oro-pie.svg") left bottom / clamp(150px, 20vw, 360px) auto no-repeat,
+      linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)),
+      url("/themes/navidad/oro-terminal.webp") center / cover no-repeat,
       var(--nv-bg);
-  }
-  /* Segundo juego de adornos, espejado, en las esquinas derechas. */
-  [data-terminal-theme^="navidad-"]::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    transform: scaleX(-1);
-  }
-  [data-terminal-theme="navidad-clasica"]::after {
-    background:
-      url("/themes/navidad/clasica-esquina.svg") left top / clamp(220px, 28vw, 520px) auto no-repeat,
-      url("/themes/navidad/clasica-pie.svg") left bottom / clamp(150px, 20vw, 360px) auto no-repeat;
-  }
-  [data-terminal-theme="navidad-oro"]::after {
-    background:
-      url("/themes/navidad/oro-esquina.svg") left top / clamp(240px, 32vw, 600px) auto no-repeat,
-      url("/themes/navidad/oro-pie.svg") left bottom / clamp(150px, 20vw, 360px) auto no-repeat;
   }
 
   /* Textos que el componente fija en grises/azules para fondo claro. */
   [data-terminal-theme^="navidad-"] .text-gray-900 {
     color: var(--nv-text);
-    text-shadow: 0 2px 18px var(--nv-glow);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75), 0 2px 18px var(--nv-glow);
   }
   [data-terminal-theme^="navidad-"] .text-gray-800,
   [data-terminal-theme^="navidad-"] .text-gray-700 {
