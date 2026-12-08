@@ -1,0 +1,259 @@
+/**
+ * Terminal de autoservicio — temas navideños ("navidad-clasica" y "navidad-oro").
+ *
+ * Solo estilos, y solo en pantalla: todo cuelga de [data-terminal-theme^="navidad-"]
+ * y está dentro de @media screen, así que no afecta la impresión del ticket
+ * (body.terminal-print-mode en globals.css) ni ningún otro tema.
+ * Las imágenes salen de /themes/navidad (las mismas del display).
+ */
+@media screen {
+  [data-terminal-theme="navidad-clasica"] {
+    --nv-bg: radial-gradient(ellipse at 50% 0%, rgba(22, 101, 52, 0.55), transparent 62%), linear-gradient(180deg, #0a2a1c, #06190f);
+    --nv-text: #fff7e6;
+    --nv-soft: #f5d58a;
+    --nv-card-bg: linear-gradient(180deg, #fbf1d6, #f1dfae);
+    --nv-card-text: #3a1010;
+    --nv-card-border: #d4a74c;
+    --nv-glow: rgba(245, 213, 138, 0.45);
+    --nv-icon-bg: linear-gradient(135deg, #b91c1c, #7f1414);
+    --nv-icon-ring: #e2b75a;
+    --nv-btn: linear-gradient(90deg, #e2b75a, #d4a74c 55%, #b8862d);
+    --nv-btn-text: #3a1010;
+    --nv-input-bg: rgba(6, 30, 18, 0.85);
+    --nv-accent: #f5d58a;
+  }
+  [data-terminal-theme="navidad-oro"] {
+    --nv-bg: radial-gradient(ellipse at 50% 0%, rgba(122, 20, 32, 0.6), transparent 64%), linear-gradient(180deg, #2a0910, #14040a);
+    --nv-text: #fff4dc;
+    --nv-soft: #ebcb7f;
+    --nv-card-bg: linear-gradient(180deg, rgba(74, 15, 27, 0.92), rgba(40, 8, 15, 0.95));
+    --nv-card-text: #ffe9b0;
+    --nv-card-border: #e2b75a;
+    --nv-glow: rgba(226, 183, 90, 0.5);
+    --nv-icon-bg: linear-gradient(135deg, #8a1426, #4a0d16);
+    --nv-icon-ring: #ebcb7f;
+    --nv-btn: linear-gradient(90deg, #ffe9b0, #e2b75a 55%, #b8862d);
+    --nv-btn-text: #3b0a12;
+    --nv-input-bg: rgba(32, 8, 14, 0.88);
+    --nv-accent: #ebcb7f;
+  }
+
+  [data-terminal-theme^="navidad-"] {
+    position: relative;
+    isolation: isolate;
+
+    /* Variables de shadcn/tailwind: recolorean cards, botones e inputs de una vez. */
+    --foreground: var(--nv-text);
+    --card: transparent;
+    --card-foreground: var(--nv-card-text);
+    --primary: var(--nv-accent);
+    --primary-foreground: var(--nv-btn-text);
+    --secondary: rgba(245, 213, 138, 0.16);
+    --secondary-foreground: var(--nv-text);
+    --muted: rgba(0, 0, 0, 0.25);
+    --muted-foreground: var(--nv-soft);
+    --accent: var(--nv-accent);
+    --accent-foreground: var(--nv-btn-text);
+    --border: var(--nv-card-border);
+    --input: var(--nv-card-border);
+    --input-background: var(--nv-input-bg);
+    --ring: var(--nv-glow);
+    --background: #06190f;
+
+    color: var(--nv-text);
+  }
+
+  /* Fondo a pantalla completa (color + adornos), detrás del contenido y sin afectar el layout. */
+  [data-terminal-theme^="navidad-"]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--nv-bg);
+  }
+  [data-terminal-theme="navidad-clasica"]::before {
+    background:
+      url("/themes/navidad/clasica-esquina.svg") left top / clamp(220px, 28vw, 520px) auto no-repeat,
+      url("/themes/navidad/clasica-pie.svg") left bottom / clamp(150px, 20vw, 360px) auto no-repeat,
+      var(--nv-bg);
+  }
+  [data-terminal-theme="navidad-oro"]::before {
+    background:
+      url("/themes/navidad/oro-esquina.svg") left top / clamp(240px, 32vw, 600px) auto no-repeat,
+      url("/themes/navidad/oro-pie.svg") left bottom / clamp(150px, 20vw, 360px) auto no-repeat,
+      var(--nv-bg);
+  }
+  /* Segundo juego de adornos, espejado, en las esquinas derechas. */
+  [data-terminal-theme^="navidad-"]::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    transform: scaleX(-1);
+  }
+  [data-terminal-theme="navidad-clasica"]::after {
+    background:
+      url("/themes/navidad/clasica-esquina.svg") left top / clamp(220px, 28vw, 520px) auto no-repeat,
+      url("/themes/navidad/clasica-pie.svg") left bottom / clamp(150px, 20vw, 360px) auto no-repeat;
+  }
+  [data-terminal-theme="navidad-oro"]::after {
+    background:
+      url("/themes/navidad/oro-esquina.svg") left top / clamp(240px, 32vw, 600px) auto no-repeat,
+      url("/themes/navidad/oro-pie.svg") left bottom / clamp(150px, 20vw, 360px) auto no-repeat;
+  }
+
+  /* Textos que el componente fija en grises/azules para fondo claro. */
+  [data-terminal-theme^="navidad-"] .text-gray-900 {
+    color: var(--nv-text);
+    text-shadow: 0 2px 18px var(--nv-glow);
+  }
+  [data-terminal-theme^="navidad-"] .text-gray-800,
+  [data-terminal-theme^="navidad-"] .text-gray-700 {
+    color: var(--nv-soft);
+  }
+  [data-terminal-theme^="navidad-"] .text-gray-600,
+  [data-terminal-theme^="navidad-"] .text-gray-500,
+  [data-terminal-theme^="navidad-"] .text-gray-400,
+  [data-terminal-theme^="navidad-"] .text-slate-600 {
+    color: var(--nv-soft);
+  }
+  [data-terminal-theme^="navidad-"] .text-blue-600,
+  [data-terminal-theme^="navidad-"] .text-blue-900 {
+    color: var(--nv-accent);
+  }
+
+  /* Tarjetas de servicio / confirmación / DNI. */
+  [data-terminal-theme^="navidad-"] [data-slot="card"] {
+    border: 3px solid var(--nv-card-border);
+    border-radius: 1.75rem;
+    background: var(--nv-card-bg);
+    color: var(--nv-card-text);
+    box-shadow:
+      0 0 0 2px rgba(0, 0, 0, 0.25),
+      0 18px 40px rgba(0, 0, 0, 0.45),
+      0 0 34px var(--nv-glow);
+  }
+  [data-terminal-theme^="navidad-"] [data-slot="card"]:hover {
+    box-shadow:
+      0 0 0 2px rgba(0, 0, 0, 0.25),
+      0 22px 48px rgba(0, 0, 0, 0.5),
+      0 0 54px var(--nv-glow);
+  }
+  [data-terminal-theme^="navidad-"] [data-slot="card"] .text-gray-900,
+  [data-terminal-theme^="navidad-"] [data-slot="card"] .text-gray-800,
+  [data-terminal-theme^="navidad-"] [data-slot="card"] .text-gray-700 {
+    color: var(--nv-card-text);
+    text-shadow: none;
+  }
+  [data-terminal-theme^="navidad-"] [data-slot="card"] .text-gray-600,
+  [data-terminal-theme^="navidad-"] [data-slot="card"] .text-gray-500,
+  [data-terminal-theme^="navidad-"] [data-slot="card"] .text-slate-600 {
+    color: var(--nv-card-text);
+    opacity: 0.8;
+  }
+
+  /* Encabezado un poco más abajo para que no quede pegado al borde. */
+  [data-terminal-theme^="navidad-"] > :first-child {
+    padding-top: clamp(0px, 4vh, 3rem);
+  }
+
+  /* Proporciones: tarjetas de servicio más grandes. */
+  [data-terminal-theme^="navidad-"] .grid.max-w-6xl {
+    max-width: min(80rem, 78vw);
+  }
+  [data-terminal-theme^="navidad-"] [data-slot="card"].min-h-\[220px\] {
+    min-height: 20rem;
+  }
+  [data-terminal-theme^="navidad-"] h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+  [data-terminal-theme^="navidad-"] h1 + p {
+    font-size: 1.5rem;
+  }
+  [data-terminal-theme^="navidad-"] > :last-child p {
+    font-size: 1.15rem;
+    color: var(--nv-text);
+  }
+  [data-terminal-theme^="navidad-"] [data-slot="card"].ring-2 {
+    --tw-ring-color: var(--nv-accent);
+  }
+
+  /* Títulos de servicio: negrita. */
+  [data-terminal-theme^="navidad-"] [data-slot="card"] h3 {
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+  }
+
+  /* Ícono del servicio: círculo con aro dorado. */
+  [data-terminal-theme^="navidad-"] .bg-gradient-to-r.from-blue-500 {
+    width: 7.5rem;
+    height: 7.5rem;
+    border: 3px solid var(--nv-icon-ring);
+    background: var(--nv-icon-bg);
+    box-shadow: 0 0 22px var(--nv-glow);
+  }
+  [data-terminal-theme^="navidad-"] .bg-gradient-to-r.from-blue-500 svg {
+    width: 3.6rem;
+    height: 3.6rem;
+    color: #fff4dc;
+  }
+
+  /* Botón principal "Obtener Número". */
+  [data-terminal-theme^="navidad-"] button.from-sky-500 {
+    background-image: var(--nv-btn);
+    color: var(--nv-btn-text);
+    box-shadow: 0 18px 45px -15px var(--nv-glow);
+  }
+  [data-terminal-theme^="navidad-"] button.from-sky-500:hover {
+    filter: brightness(1.08);
+  }
+
+  /* Avisos azules (impresión / envío al servicio local). */
+  [data-terminal-theme^="navidad-"] .bg-blue-50,
+  [data-terminal-theme^="navidad-"] .bg-gray-50,
+  [data-terminal-theme^="navidad-"] .bg-gray-100 {
+    background-color: rgba(245, 213, 138, 0.14);
+  }
+  [data-terminal-theme^="navidad-"] .border-blue-200,
+  [data-terminal-theme^="navidad-"] .border-gray-200 {
+    border-color: var(--nv-card-border);
+  }
+  [data-terminal-theme^="navidad-"] .bg-blue-600 {
+    background-color: var(--nv-accent);
+    color: var(--nv-btn-text);
+  }
+  [data-terminal-theme^="navidad-"] .text-blue-800 {
+    color: var(--nv-soft);
+  }
+
+  /* Overlay "Generando turno…". */
+  [data-terminal-theme^="navidad-"] .bg-white\/80 {
+    background-color: rgba(6, 25, 15, 0.82);
+  }
+
+  /* Campo de DNI. */
+  [data-terminal-theme^="navidad-"] input {
+    background-color: var(--nv-input-bg);
+    color: var(--nv-text);
+    border-color: var(--nv-card-border);
+  }
+  [data-terminal-theme^="navidad-"] input::placeholder {
+    color: var(--nv-soft);
+  }
+
+  /* Mensajes de estado legibles sobre fondo oscuro. */
+  [data-terminal-theme^="navidad-"] .text-green-700 {
+    color: #86efac;
+  }
+  [data-terminal-theme^="navidad-"] .text-yellow-700 {
+    color: #fde68a;
+  }
+  [data-terminal-theme^="navidad-"] .text-red-600 {
+    color: #fca5a5;
+  }
+}
