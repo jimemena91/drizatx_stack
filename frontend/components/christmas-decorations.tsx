@@ -24,9 +24,6 @@ export function christmasVariantFor(themeId: string): ChristmasVariant | null {
   return null
 }
 
-/** Capa delantera: solo los regalos de las esquinas de abajo (chicos y sin interacción, no tapan la lista). */
-const FRONT_LAYER: CSSProperties = { ...LAYER_CONTAINMENT, zIndex: 2 }
-
 const SPARKLES = [
   { left: "12%", top: "30%", delay: "0s" },
   { left: "27%", top: "72%", delay: "-1.2s" },
@@ -39,29 +36,18 @@ const SPARKLES = [
 ]
 
 /**
- * Decoración exclusivamente visual (imágenes en /themes/navidad). Nunca intercepta interacciones.
+ * Fondo navideño de display: imagen a pantalla completa (/themes/navidad/<variante>-display.webp)
+ * con destellos suaves encima. Exclusivamente visual: va detrás del contenido y nunca intercepta interacciones.
  * Montar solo cuando el tema resuelto sea navideño.
  */
 export function ChristmasDecorations({ variant }: { variant: ChristmasVariant }) {
-  const corner = `/themes/navidad/${variant}-esquina.svg`
-  const foot = `/themes/navidad/${variant}-pie.svg`
   return (
-    <>
-      <div className={styles.layer} style={LAYER_CONTAINMENT} aria-hidden="true" data-testid="christmas-decorations">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={corner} alt="" className={`${styles.corner} ${styles.cornerLeft}`} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={corner} alt="" className={`${styles.corner} ${styles.cornerRight}`} />
-        {SPARKLES.map((s, i) => (
-          <span key={i} className={styles.sparkle} style={{ left: s.left, top: s.top, animationDelay: s.delay }} />
-        ))}
-      </div>
-      <div className={styles.layer} style={FRONT_LAYER} aria-hidden="true" data-testid="christmas-decorations-front">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={foot} alt="" className={`${styles.foot} ${styles.footLeft}`} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={foot} alt="" className={`${styles.foot} ${styles.footRight}`} />
-      </div>
-    </>
+    <div className={styles.layer} style={LAYER_CONTAINMENT} aria-hidden="true" data-testid="christmas-decorations">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/themes/navidad/${variant}-display.webp`} alt="" className={styles.bg} />
+      {SPARKLES.map((s, i) => (
+        <span key={i} className={styles.sparkle} style={{ left: s.left, top: s.top, animationDelay: s.delay }} />
+      ))}
+    </div>
   )
 }
