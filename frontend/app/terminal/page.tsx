@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 import { type Ticket as TicketType, type TicketWithTracking, type Service } from "@/lib/types"
 import { QRCodeSVG } from "qrcode.react"
 import "./terminal-halloween.css"
+import "./terminal-navidad.css"
 
 const PRIORITY_AUDIENCE: Array<{ label: string; symbol: string }> = [
   { label: "Personas mayores", symbol: "🧓" },
@@ -173,7 +174,11 @@ export default function TerminalPage() {
     const requested = new URLSearchParams(window.location.search).get("tema")
     if (requested) setThemePreview(requested)
   }, [])
-  const isHalloweenTheme = (themePreview ?? getSetting("signageTheme", "corporate")) === "halloween"
+  const activeThemeId = (themePreview ?? getSetting("signageTheme", "corporate")).trim().toLowerCase()
+  const terminalTheme =
+    activeThemeId === "halloween" || activeThemeId === "navidad-clasica" || activeThemeId === "navidad-oro"
+      ? activeThemeId
+      : undefined
 
   const brandDisplayName = useMemo(() => {
     const configuredName = getSetting("brandDisplayName", "").trim()
@@ -542,7 +547,7 @@ export default function TerminalPage() {
     )
 
   return (
-    <div className="flex-1 space-y-4" data-terminal-theme={isHalloweenTheme ? "halloween" : undefined}>
+    <div className="flex-1 space-y-4" data-terminal-theme={terminalTheme}>
       <div className="text-center">
         <h1 className="text-3xl font-bold text-gray-900 mb-4">Terminal de Autoservicio</h1>
         <p className="text-gray-600 text-lg">Seleccione el servicio para obtener su turno.</p>
