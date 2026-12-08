@@ -17,6 +17,7 @@
     --nv-glow: rgba(245, 213, 138, 0.45);
     --nv-icon-bg: linear-gradient(135deg, #b91c1c, #7f1414);
     --nv-icon-ring: #e2b75a;
+    --nv-icon-color: #fff4dc;
     --nv-btn: linear-gradient(90deg, #e2b75a, #d4a74c 55%, #b8862d);
     --nv-btn-text: #3a1010;
     --nv-input-bg: rgba(6, 30, 18, 0.85);
@@ -32,6 +33,7 @@
     --nv-glow: rgba(226, 183, 90, 0.5);
     --nv-icon-bg: linear-gradient(135deg, #8a1426, #4a0d16);
     --nv-icon-ring: #ebcb7f;
+    --nv-icon-color: #f6c94c;
     --nv-btn: linear-gradient(90deg, #ffe9b0, #e2b75a 55%, #b8862d);
     --nv-btn-text: #3b0a12;
     --nv-input-bg: rgba(32, 8, 14, 0.88);
@@ -181,7 +183,8 @@
   [data-terminal-theme^="navidad-"] .bg-gradient-to-r.from-blue-500 svg {
     width: 3.6rem;
     height: 3.6rem;
-    color: #fff4dc;
+    color: var(--nv-icon-color);
+    filter: drop-shadow(0 0 6px var(--nv-glow));
   }
 
   /* Botón principal "Obtener Número". */
