@@ -199,6 +199,129 @@ export const DISPLAY_THEMES: Record<string, DisplayThemeDefinition> = {
     },
   },
 
+  /**
+   * Navidad clásica: verde pino, rojo y dorado. Cálida y tradicional.
+   * Las decoraciones (guirnaldas, esferas) se dibujan en components/christmas-decorations.tsx.
+   */
+  "navidad-clasica": {
+    label: "Navidad clásica",
+    header: { from: "#0B3D2A", to: "#B91C1C", accent: "#FDE9B8", muted: "#F5D58A" },
+    surface: {
+      pageBackground:
+        "radial-gradient(ellipse at 50% 0%, rgba(22, 101, 52, 0.55), transparent 60%), linear-gradient(180deg, #0A2A1C, #06190F)",
+      text: "#FFF7E6",
+      mutedText: "#F5D58A",
+      panelBackground: "rgba(6, 30, 18, 0.72)",
+      panelBorder: "rgba(212, 167, 76, 0.55)",
+      cardBackground: "rgba(6, 30, 18, 0.72)",
+      cardBorder: "rgba(212, 167, 76, 0.55)",
+      cardShadow: "rgba(0, 0, 0, 0.55)",
+      buttonBackground: "rgba(8, 40, 24, 0.94)",
+      buttonBorder: "rgba(212, 167, 76, 0.6)",
+    },
+    tickets: {
+      containerBackground: "rgba(5, 26, 16, 0.78)",
+      containerBorder: "rgba(212, 167, 76, 0.5)",
+      containerShadow: "rgba(0, 0, 0, 0.5)",
+      text: "#FFF7E6",
+      mutedText: "#F5D58A",
+      highlightRgb: "245, 213, 138",
+      calledLabel: "#F5D58A",
+      attendedLabel: "#BBF7D0",
+      hero: {
+        frame: "linear-gradient(135deg, #F5D58A, #D4A74C, #B8862D)",
+        glow: "rgba(245, 213, 138, 0.34)",
+        background: "linear-gradient(130deg, #FBEFD0, #F3DCA0, #E8C878)",
+        text: "#5B0F12",
+        badgeBackground: "#B91C1C",
+        badgeText: "#FFF7E6",
+        chipBackground: "rgba(185, 28, 28, 0.92)",
+        chipBorder: "rgba(91, 15, 18, 0.55)",
+      },
+      called: {
+        frame: "linear-gradient(135deg, #D4A74C, #166534)",
+        glow: "rgba(212, 167, 76, 0.2)",
+        background: "linear-gradient(135deg, #0F4D31, #0A3322)",
+        text: "#FFF7E6",
+        badgeBackground: "#B91C1C",
+        badgeText: "#FFF7E6",
+        chipBackground: "rgba(245, 213, 138, 0.14)",
+        chipBorder: "rgba(245, 213, 138, 0.55)",
+      },
+      attended: {
+        frame: "linear-gradient(135deg, #2F6B4C, #1B4A34)",
+        glow: "rgba(47, 107, 76, 0.1)",
+        background: "linear-gradient(135deg, #0C3523, #082818)",
+        text: "#D1FAE5",
+        badgeBackground: "rgba(245, 213, 138, 0.16)",
+        badgeText: "#F5D58A",
+        chipBackground: "rgba(245, 213, 138, 0.08)",
+        chipBorder: "rgba(245, 213, 138, 0.25)",
+      },
+    },
+  },
+
+  /**
+   * Navidad premium oro: bordó profundo con dorado. Sobria y elegante.
+   */
+  "navidad-oro": {
+    label: "Navidad premium oro",
+    header: { from: "#3B0A12", to: "#B8862D", accent: "#FFE9B0", muted: "#EBCB7F" },
+    surface: {
+      pageBackground:
+        "radial-gradient(ellipse at 50% 0%, rgba(122, 20, 32, 0.6), transparent 62%), linear-gradient(180deg, #2A0910, #14040A)",
+      text: "#FFF4DC",
+      mutedText: "#EBCB7F",
+      panelBackground: "rgba(32, 8, 14, 0.74)",
+      panelBorder: "rgba(226, 183, 90, 0.6)",
+      cardBackground: "rgba(32, 8, 14, 0.74)",
+      cardBorder: "rgba(226, 183, 90, 0.6)",
+      cardShadow: "rgba(0, 0, 0, 0.6)",
+      buttonBackground: "rgba(44, 10, 18, 0.95)",
+      buttonBorder: "rgba(226, 183, 90, 0.65)",
+    },
+    tickets: {
+      containerBackground: "rgba(24, 6, 11, 0.8)",
+      containerBorder: "rgba(226, 183, 90, 0.55)",
+      containerShadow: "rgba(0, 0, 0, 0.55)",
+      text: "#FFF4DC",
+      mutedText: "#EBCB7F",
+      highlightRgb: "235, 203, 127",
+      calledLabel: "#EBCB7F",
+      attendedLabel: "#F3D9A0",
+      hero: {
+        frame: "linear-gradient(135deg, #FFE9B0, #E2B75A, #B8862D)",
+        glow: "rgba(235, 203, 127, 0.38)",
+        background: "linear-gradient(130deg, #FBEBC3, #EFCF86, #DDB562)",
+        text: "#4A0D16",
+        badgeBackground: "#7A1420",
+        badgeText: "#FFE9B0",
+        chipBackground: "rgba(122, 20, 32, 0.92)",
+        chipBorder: "rgba(74, 13, 22, 0.55)",
+      },
+      called: {
+        frame: "linear-gradient(135deg, #E2B75A, #7A1420)",
+        glow: "rgba(226, 183, 90, 0.22)",
+        background: "linear-gradient(135deg, #4A0F1B, #2E0912)",
+        text: "#FFF4DC",
+        badgeBackground: "#E2B75A",
+        badgeText: "#3B0A12",
+        chipBackground: "rgba(235, 203, 127, 0.14)",
+        chipBorder: "rgba(235, 203, 127, 0.55)",
+      },
+      attended: {
+        frame: "linear-gradient(135deg, #6E4A2B, #4A3020)",
+        glow: "rgba(110, 74, 43, 0.1)",
+        background: "linear-gradient(135deg, #2B0F13, #1C080C)",
+        text: "#F3D9A0",
+        badgeBackground: "rgba(235, 203, 127, 0.16)",
+        badgeText: "#EBCB7F",
+        chipBackground: "rgba(235, 203, 127, 0.08)",
+        chipBorder: "rgba(235, 203, 127, 0.25)",
+      },
+    },
+  },
+
   /** Halloween: estética temporal sin afectar la lógica de atención. */
   halloween: {
     label: "Halloween",

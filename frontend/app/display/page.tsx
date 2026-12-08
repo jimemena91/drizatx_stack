@@ -20,6 +20,7 @@ import type { TicketWithRelations } from "@/lib/types"
 import { normalizePriorityLevel } from "@/lib/priority"
 import { resolveDisplayTheme, type DisplayThemeEmblem } from "@/lib/display-themes"
 import { HalloweenDecorations } from "@/components/halloween-decorations"
+import { ChristmasDecorations, christmasVariantFor } from "@/components/christmas-decorations"
 
 /** Tipos locales mínimos para no romper el build si el tipo real no está importado */
 type NeutralPromotion = {
@@ -768,6 +769,7 @@ export default function DisplayPage() {
       onClick={handleScreenClick}
     >
       {displayTheme.id === "halloween" && <HalloweenDecorations />}
+      {christmasVariantFor(displayTheme.id) && <ChristmasDecorations variant={christmasVariantFor(displayTheme.id)!} />}
       <div className="relative z-[1] grid h-full w-full grid-rows-[auto_1fr] gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5 xl:px-10 xl:py-7 2xl:gap-5 2xl:px-14 2xl:py-8">
         <header className="min-h-0">
           <DisplayBrandingHeader
