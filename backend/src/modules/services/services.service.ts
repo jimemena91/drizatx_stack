@@ -868,11 +868,23 @@ export class ServicesService {
     if (!current) throw new NotFoundException('Servicio no encontrado');
 
     if (current.systemLocked) {
-      if (typeof data.name === 'string') {
+      // El formulario de administración siempre reenvía nombre y prioridad: solo se rechaza si realmente cambian.
+      if (typeof data.name === 'string' && data.name.trim() !== (current.name ?? '').trim()) {
         throw new BadRequestException('Este servicio prioritario está protegido y no permite cambiar el nombre.');
       }
-      if (data.priority !== undefined && data.priority !== null) {
+      const requestedPriority = this.sanitizePriority(data.priority);
+      if (requestedPriority !== null && requestedPriority !== current.priorityLevel) {
         throw new BadRequestException('Este servicio prioritario está protegido y no permite cambiar la prioridad.');
+      }
+    }
+
+    if (typeof data.prefix === 'string') {
+      const newPrefix = data.prefix.trim().toUpperCase();
+      if (newPrefix && newPrefix !== (current.prefix ?? '').trim().toUpperCase()) {
+        const clash = await this.serviceRepo.findOne({ where: { prefix: newPrefix } });
+        if (clash && clash.id !== id) {
+          throw new BadRequestException(`Ya existe otro servicio con el prefijo "${newPrefix}".`);
+        }
       }
     }
 
