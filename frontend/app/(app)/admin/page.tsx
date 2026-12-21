@@ -95,6 +95,7 @@ const SHOW_DEBUG_UI =
 type SettingsFormState = {
   maxWaitTime: string
   autoCallNext: boolean
+  operatorSimpleMode: boolean
   soundEnabled: boolean
   displayTimeout: string
   mobileEnabled: boolean
@@ -138,6 +139,7 @@ type SettingsFormState = {
 const DEFAULT_SETTINGS_FORM: SettingsFormState = {
   maxWaitTime: "15",
   autoCallNext: false,
+  operatorSimpleMode: false,
   soundEnabled: true,
   displayTimeout: "30",
   mobileEnabled: true,
@@ -196,6 +198,7 @@ const NUMBER_FIELDS: Array<keyof SettingsFormState> = [
 
 const BOOLEAN_FIELDS: Array<keyof SettingsFormState> = [
   "autoCallNext",
+  "operatorSimpleMode",
   "soundEnabled",
   "mobileEnabled",
   "qrEnabled",
@@ -216,6 +219,9 @@ const BOOLEAN_FIELDS: Array<keyof SettingsFormState> = [
 const SETTINGS_METADATA: Record<keyof SettingsFormState, { description: string | null }> = {
   maxWaitTime: { description: "Tiempo máximo de espera en minutos" },
   autoCallNext: { description: "Llamado automático del siguiente turno" },
+  operatorSimpleMode: {
+    description: "Modo simple del operador: Enter finaliza el turno y llama al siguiente; un solo botón para ausente",
+  },
   soundEnabled: { description: "Sonido habilitado para llamados" },
   displayTimeout: { description: "Tiempo de rotación de pantallas en segundos" },
   mobileEnabled: { description: "App móvil habilitada" },
@@ -3146,6 +3152,21 @@ useEffect(() => {
                           id="auto-call"
                           checked={settingsForm.autoCallNext}
                           onCheckedChange={(checked) => updateSettingField("autoCallNext", checked)}
+                          className="data-[state=checked]:bg-primary"
+                          disabled={disableSettingsForm}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label htmlFor="simple-mode">Modo simple del operador</Label>
+                          <p className="text-xs text-muted-foreground">
+                            Enter finaliza el turno y llama al siguiente. Solo queda un botón extra para "No vino".
+                          </p>
+                        </div>
+                        <Switch
+                          id="simple-mode"
+                          checked={settingsForm.operatorSimpleMode}
+                          onCheckedChange={(checked) => updateSettingField("operatorSimpleMode", checked)}
                           className="data-[state=checked]:bg-primary"
                           disabled={disableSettingsForm}
                         />

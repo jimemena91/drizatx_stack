@@ -1079,6 +1079,12 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
   const autoCallBadgeActive =
     autoCallNextEnabled && !lacksServeTicketPermission;
 
+  /* Modo simple: Enter finaliza el turno actual y llama al siguiente; "No vino" marca ausente y llama al siguiente */
+  const simpleModeEnabled = useMemo(
+    () => getBooleanSetting(queueState.settings, "operatorSimpleMode", false),
+    [queueState.settings],
+  );
+
     const handleCallNext = useCallback(
     async (reason: "manual" | "auto" = "manual") => {
       if (currentTicket && reason === "manual") {
@@ -1291,7 +1297,7 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
         });
 
         const shouldAutoCall =
-          autoCallNextEnabled &&
+          (autoCallNextEnabled || simpleModeEnabled) &&
           (status === Status.COMPLETED || status === Status.ABSENT) &&
           operatorId &&
           (!queueIsApiMode || (authReady && hasServeTicketPermission)) &&
@@ -1310,6 +1316,7 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
     [
       addToast,
       autoCallNextEnabled,
+      simpleModeEnabled,
       currentTicket,
       handleCallNext,
       operatorId,
@@ -1325,6 +1332,60 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
       setQueueSnapshot,
     ],
   );
+
+  /** Modo simple: finaliza el turno actual (iniciándolo si hacía falta) y llama al siguiente. */
+  const handleSimpleNext = useCallback(async () => {
+    if (!currentTicket || !operatorId) return;
+    if (permissionGateReady && !hasServeTicketPermission) {
+      showPermissionDeniedToast();
+      return;
+    }
+    setStatusLoading(Status.COMPLETED);
+    try {
+      const steps: Status[] =
+        currentTicket.status === Status.CALLED
+          ? [Status.IN_PROGRESS, Status.COMPLETED]
+          : [Status.COMPLETED];
+      for (const step of steps) {
+        const { ticket: updatedTicket, error } = await requestStatusChange(
+          currentTicket.id,
+          step,
+          operatorId,
+        );
+        if (error) {
+          addToast({
+            type: "error",
+            title: "No se pudo finalizar el turno",
+            description: getFriendlyApiErrorMessage(
+              error,
+              "No se pudo actualizar el estado del turno.",
+            ),
+          });
+          await refreshQueue();
+          return;
+        }
+        if (updatedTicket) {
+          setQueueSnapshot((prev) =>
+            applyTicketUpdateToSnapshot(prev, updatedTicket),
+          );
+        }
+      }
+    } finally {
+      setStatusLoading(null);
+    }
+    await handleCallNext("auto");
+  }, [
+    addToast,
+    currentTicket,
+    handleCallNext,
+    hasServeTicketPermission,
+    operatorId,
+    permissionGateReady,
+    refreshQueue,
+    requestStatusChange,
+    setQueueSnapshot,
+    showPermissionDeniedToast,
+  ]);
 
   const handleAttendAbsentTicket = useCallback(
     async (ticket: TicketWithRelations) => {
@@ -1581,6 +1642,17 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
     (!queueIsApiMode || (authReady && hasServeTicketPermission));
 
   const canUpdateTicketStatus = Boolean(currentTicket) && !callingNext;
+  const simpleNextActive =
+    simpleModeEnabled &&
+    Boolean(currentTicket) &&
+    (currentTicket?.status === Status.CALLED ||
+      currentTicket?.status === Status.IN_PROGRESS);
+  const canSimpleNext =
+    simpleNextActive &&
+    !callingNext &&
+    statusLoading === null &&
+    Boolean(operatorId) &&
+    !lacksServeTicketPermission;
   const canUpdateAvailability =
     Boolean(operatorId) &&
     !availabilityLoading &&
@@ -1606,6 +1678,14 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
         key: "Enter",
         description: "Llamar siguiente ticket",
         action: triggerCallNext,
+      });
+    }
+
+    if (canSimpleNext) {
+      shortcuts.push({
+        key: "Enter",
+        description: "Finalizar y llamar siguiente",
+        action: () => void handleSimpleNext(),
       });
     }
 
@@ -1823,17 +1903,23 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
 
   const primaryStatusActions = useMemo(
     () =>
-      PRIMARY_STATUS_SEQUENCE.map((status) =>
-        TICKET_STATUS_ACTIONS.find((action) => action.status === status),
-      ).filter(Boolean) as TicketStatusAction[],
-    [],
+      PRIMARY_STATUS_SEQUENCE.filter(
+        (status) => !simpleModeEnabled || status === Status.ABSENT,
+      )
+        .map((status) =>
+          TICKET_STATUS_ACTIONS.find((action) => action.status === status),
+        )
+        .filter(Boolean) as TicketStatusAction[],
+    [simpleModeEnabled],
   );
   const secondaryStatusActions = useMemo(
     () =>
-      TICKET_STATUS_ACTIONS.filter(
-        (action) => !PRIMARY_STATUS_SEQUENCE.includes(action.status),
-      ),
-    [],
+      simpleModeEnabled
+        ? []
+        : TICKET_STATUS_ACTIONS.filter(
+            (action) => !PRIMARY_STATUS_SEQUENCE.includes(action.status),
+          ),
+    [simpleModeEnabled],
   );
 
   const attentionLimitSeconds = attentionTiming.limitSeconds;
@@ -2137,15 +2223,21 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
                   <div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
                     <Button
                       ref={callNextButtonRef}
-                      onClick={() => void handleCallNext("manual")}
+                      onClick={() =>
+                        void (simpleNextActive
+                          ? handleSimpleNext()
+                          : handleCallNext("manual"))
+                      }
                       disabled={
-                        callingNext ||
-                        nextCallableServiceId === null ||
-                        !operatorId ||
-                        assignedLoading ||
-                        !isServiceAllowed(nextCallableServiceId) ||
-                        (queueIsApiMode && !authReady) ||
-                        lacksServeTicketPermission
+                        simpleNextActive
+                          ? !canSimpleNext
+                          : callingNext ||
+                            nextCallableServiceId === null ||
+                            !operatorId ||
+                            assignedLoading ||
+                            !isServiceAllowed(nextCallableServiceId) ||
+                            (queueIsApiMode && !authReady) ||
+                            lacksServeTicketPermission
                       }
                       className={cn(
                         "flex min-h-[3.25rem] w-full min-w-[3.75rem] items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-400 via-cyan-400 to-sky-500 text-sm font-semibold uppercase tracking-[0.15em] leading-none text-white shadow-[0_25px_70px_-25px_rgba(6,182,212,0.7)] transition hover:from-emerald-500 hover:via-cyan-500 hover:to-sky-600 focus-visible:ring-2 focus-visible:ring-cyan-300/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900",
@@ -2172,7 +2264,11 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
                       ) : (
                         <span className="flex items-center justify-center gap-3 min-w-0 whitespace-normal break-words text-center">
                           <Phone className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
-                          <span className="truncate">Llamar siguiente</span>
+                          <span className="truncate">
+                            {simpleNextActive
+                              ? "Finalizar y llamar siguiente"
+                              : "Llamar siguiente"}
+                          </span>
                           <Badge
                             variant="outline"
                             className="border-white/40 bg-white/10 text-white shrink-0 whitespace-nowrap"
