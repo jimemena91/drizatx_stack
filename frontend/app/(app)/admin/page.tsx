@@ -95,6 +95,10 @@ const SHOW_DEBUG_UI =
 type SettingsFormState = {
   maxWaitTime: string
   autoCallNext: boolean
+  operatorShiftControlEnabled: boolean
+  terminalShowPriorityElderly: boolean
+  terminalShowPriorityPregnant: boolean
+  terminalShowPriorityMobility: boolean
   soundEnabled: boolean
   displayTimeout: string
   mobileEnabled: boolean
@@ -138,6 +142,10 @@ type SettingsFormState = {
 const DEFAULT_SETTINGS_FORM: SettingsFormState = {
   maxWaitTime: "15",
   autoCallNext: false,
+  operatorShiftControlEnabled: true,
+  terminalShowPriorityElderly: true,
+  terminalShowPriorityPregnant: true,
+  terminalShowPriorityMobility: true,
   soundEnabled: true,
   displayTimeout: "30",
   mobileEnabled: true,
@@ -196,6 +204,10 @@ const NUMBER_FIELDS: Array<keyof SettingsFormState> = [
 
 const BOOLEAN_FIELDS: Array<keyof SettingsFormState> = [
   "autoCallNext",
+  "operatorShiftControlEnabled",
+  "terminalShowPriorityElderly",
+  "terminalShowPriorityPregnant",
+  "terminalShowPriorityMobility",
   "soundEnabled",
   "mobileEnabled",
   "qrEnabled",
@@ -216,6 +228,12 @@ const BOOLEAN_FIELDS: Array<keyof SettingsFormState> = [
 const SETTINGS_METADATA: Record<keyof SettingsFormState, { description: string | null }> = {
   maxWaitTime: { description: "Tiempo máximo de espera en minutos" },
   autoCallNext: { description: "Llamado automático del siguiente turno" },
+  operatorShiftControlEnabled: {
+    description: "Mostrar al operador los controles de jornada (iniciar, descanso, finalizar)",
+  },
+  terminalShowPriorityElderly: { description: "Mostrar \"Personas mayores\" en atención prioritaria de la terminal" },
+  terminalShowPriorityPregnant: { description: "Mostrar \"Embarazadas\" en atención prioritaria de la terminal" },
+  terminalShowPriorityMobility: { description: "Mostrar \"Movilidad reducida\" en atención prioritaria de la terminal" },
   soundEnabled: { description: "Sonido habilitado para llamados" },
   displayTimeout: { description: "Tiempo de rotación de pantallas en segundos" },
   mobileEnabled: { description: "App móvil habilitada" },
@@ -3146,6 +3164,58 @@ useEffect(() => {
                           id="auto-call"
                           checked={settingsForm.autoCallNext}
                           onCheckedChange={(checked) => updateSettingField("autoCallNext", checked)}
+                          className="data-[state=checked]:bg-primary"
+                          disabled={disableSettingsForm}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label htmlFor="shift-control">Controles de jornada del operador</Label>
+                          <p className="text-xs text-muted-foreground">Muestra "Estado de turno" (iniciar jornada, descanso, finalizar) y sus atajos V, B y F.</p>
+                        </div>
+                        <Switch
+                          id="shift-control"
+                          checked={settingsForm.operatorShiftControlEnabled}
+                          onCheckedChange={(checked) => updateSettingField("operatorShiftControlEnabled", checked)}
+                          className="data-[state=checked]:bg-primary"
+                          disabled={disableSettingsForm}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label htmlFor="prio-elderly">Atención prioritaria: personas mayores</Label>
+                          <p className="text-xs text-muted-foreground">Muestra el ícono 🧓 en la terminal.</p>
+                        </div>
+                        <Switch
+                          id="prio-elderly"
+                          checked={settingsForm.terminalShowPriorityElderly}
+                          onCheckedChange={(checked) => updateSettingField("terminalShowPriorityElderly", checked)}
+                          className="data-[state=checked]:bg-primary"
+                          disabled={disableSettingsForm}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label htmlFor="prio-pregnant">Atención prioritaria: embarazadas</Label>
+                          <p className="text-xs text-muted-foreground">Muestra el ícono 🤰 en la terminal.</p>
+                        </div>
+                        <Switch
+                          id="prio-pregnant"
+                          checked={settingsForm.terminalShowPriorityPregnant}
+                          onCheckedChange={(checked) => updateSettingField("terminalShowPriorityPregnant", checked)}
+                          className="data-[state=checked]:bg-primary"
+                          disabled={disableSettingsForm}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label htmlFor="prio-mobility">Atención prioritaria: movilidad reducida</Label>
+                          <p className="text-xs text-muted-foreground">Muestra el ícono ♿ en la terminal.</p>
+                        </div>
+                        <Switch
+                          id="prio-mobility"
+                          checked={settingsForm.terminalShowPriorityMobility}
+                          onCheckedChange={(checked) => updateSettingField("terminalShowPriorityMobility", checked)}
                           className="data-[state=checked]:bg-primary"
                           disabled={disableSettingsForm}
                         />
