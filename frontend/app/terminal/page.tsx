@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 import { type Ticket as TicketType, type Service } from "@/lib/types"
 import "./terminal-halloween.css"
 import "./terminal-navidad.css"
+import "./terminal-fit.css"
 
 const PRIORITY_AUDIENCE: Array<{ key: string; label: string; symbol: string }> = [
   { key: "terminalShowPriorityElderly", label: "Personas mayores", symbol: "🧓" },
@@ -44,7 +45,7 @@ function PriorityAudienceIcons({
   if (items.length === 0) return null
   const isSmall = size === "sm"
   const iconWrapperClasses = cn(
-    "flex items-center justify-center rounded-full bg-slate-100",
+    "terminal-fit-aud-icon flex items-center justify-center rounded-full bg-slate-100",
     isSmall ? "h-10 w-10 text-xl" : "h-12 w-12 text-2xl",
   )
   const labelClasses = cn(
@@ -513,6 +514,16 @@ export default function TerminalPage() {
     return "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 max-w-7xl"
   }, [services.length])
 
+  // Filas estimadas de la grilla: la pantalla de servicios escala las cards para entrar sin scroll.
+  const gridRows = useMemo(() => {
+    const count = services.length
+    if (count <= 1) return 1
+    if (count <= 3) return 1
+    if (count === 4) return 2
+    if (count <= 6) return 2
+    return Math.ceil(count / 3)
+  }, [services.length])
+
   const DebugOverlay = () =>
     !debug ? null : (
       <div
@@ -542,7 +553,11 @@ export default function TerminalPage() {
     )
 
   return (
-    <div className="flex-1 space-y-4" data-terminal-theme={terminalTheme}>
+    <div
+      className={cn("flex-1 space-y-4", !selectedService && "terminal-fit")}
+      style={!selectedService ? ({ "--tfit-rows": gridRows } as React.CSSProperties) : undefined}
+      data-terminal-theme={terminalTheme}
+    >
       <div className="text-center">
         <h1 className="text-3xl font-bold text-gray-900 mb-4">Terminal de Autoservicio</h1>
         <p className="text-gray-600 text-lg">Seleccione el servicio para obtener su turno.</p>
@@ -558,7 +573,7 @@ export default function TerminalPage() {
       )}
 
       {!selectedService ? (
-        <div className="relative flex min-h-[65vh] items-center justify-center">
+        <div className="terminal-fit-wrap relative flex items-center justify-center">
           {creating && (
             <div
               className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/80 backdrop-blur-sm"
@@ -574,7 +589,7 @@ export default function TerminalPage() {
             className={cn(
               "w-full",
               gridColumnsClass,
-              "grid gap-6 transition-opacity duration-200",
+              "terminal-fit-grid grid gap-6 transition-opacity duration-200",
               creating && "pointer-events-none opacity-40"
             )}
           >
@@ -587,7 +602,7 @@ export default function TerminalPage() {
               <Card
                 key={service.id}
                 className={cn(
-                  "cursor-pointer",
+                  "terminal-fit-card cursor-pointer",
                   "min-h-[220px]",
                   "h-full",
                   "border border-[#8FD8C3]",
@@ -602,11 +617,11 @@ export default function TerminalPage() {
                 )}
                 onClick={() => handleServiceSelect(service.id)}
               >
-                <CardContent className="flex h-full flex-col items-center justify-center gap-8 p-8 text-center">
-                  <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-r from-[#55A38B] to-[#7EDCC0]">
+                <CardContent className="terminal-fit-content flex h-full flex-col items-center justify-center gap-8 p-8 text-center">
+                  <div className="terminal-fit-icon mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-r from-[#55A38B] to-[#7EDCC0]">
                     <ServiceIcon className="h-12 w-12 text-white" />
                   </div>
-                  <h3 className="text-3xl lg:text-4xl font-bold">{service.name}</h3>
+                  <h3 className="terminal-fit-title text-3xl lg:text-4xl font-bold">{service.name}</h3>
                   {priorityService && <PriorityAudienceIcons className="mt-1" visibleKeys={priorityVisibleKeys} />}
                   {isSelected && (
                     <div className="mt-2 text-xs font-medium text-blue-600">Seleccionado</div>
