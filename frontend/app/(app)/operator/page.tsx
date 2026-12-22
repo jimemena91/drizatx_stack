@@ -1079,6 +1079,12 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
   const autoCallBadgeActive =
     autoCallNextEnabled && !lacksServeTicketPermission;
 
+  /* Controles de jornada (Estado de turno): se pueden ocultar por cliente desde Administración */
+  const shiftControlEnabled = useMemo(
+    () => getBooleanSetting(queueState.settings, "operatorShiftControlEnabled", true),
+    [queueState.settings],
+  );
+
     const handleCallNext = useCallback(
     async (reason: "manual" | "auto" = "manual") => {
       if (currentTicket && reason === "manual") {
@@ -1626,7 +1632,7 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
       );
     }
 
-    if (canUpdateAvailability) {
+    if (shiftControlEnabled && canUpdateAvailability) {
       [
         {
           key: "v",
@@ -1672,6 +1678,7 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
     handleAvailabilityChange,
     handleCallNext,
     handleStatusChange,
+    shiftControlEnabled,
     operatorId,
     nextCallableServiceId,
     isServiceAllowed,
@@ -1692,17 +1699,20 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
         active: canUpdateTicketStatus,
       });
     });
-    hints.push(
-      {
-        key: "V",
-        label: startAvailabilityLabel,
-        active: canUpdateAvailability,
-      },
-      { key: "B", label: "Marcar descanso", active: canUpdateAvailability },
-      { key: "F", label: "Finalizar jornada", active: canUpdateAvailability },
-    );
+    if (shiftControlEnabled) {
+      hints.push(
+        {
+          key: "V",
+          label: startAvailabilityLabel,
+          active: canUpdateAvailability,
+        },
+        { key: "B", label: "Marcar descanso", active: canUpdateAvailability },
+        { key: "F", label: "Finalizar jornada", active: canUpdateAvailability },
+      );
+    }
     return hints;
   }, [
+    shiftControlEnabled,
     canCallNext,
     canUpdateAvailability,
     canUpdateTicketStatus,
@@ -2228,6 +2238,7 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
                   </div>
                 )}
 
+                {shiftControlEnabled && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <Badge
                     variant="outline"
@@ -2237,6 +2248,7 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
                     {availabilityLabel}
                   </Badge>
                 </div>
+                )}
 
                 {callingNext && callNextReason === "auto" && (
                   <div className="relative z-10 mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-emerald-100 shadow-[0_15px_35px_-20px_rgba(16,185,129,0.6)]">
@@ -2668,6 +2680,7 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
               </CardContent>
             </Card>
 
+            {shiftControlEnabled && (
             <Card className="w-full rounded-2xl border border-gray-100 bg-white shadow-xl sm:rounded-[2rem]">
               <CardHeader>
                 <CardTitle className="text-lg font-semibold text-gray-900">
@@ -2781,6 +2794,7 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
 
               </CardContent>
             </Card>
+            )}
           </section>
 
           {/* Rendimiento del turno */}
