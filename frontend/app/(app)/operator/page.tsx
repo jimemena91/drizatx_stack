@@ -1080,9 +1080,32 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
     autoCallNextEnabled && !lacksServeTicketPermission;
 
   /* Controles de jornada (Estado de turno): se pueden ocultar por cliente desde Administración */
+  // Los operadores no pueden leer /system-settings (requiere permiso de administración),
+  // así que este ajuste se lee del endpoint público; si falla, se usa lo que haya en el contexto.
+  const [publicSettings, setPublicSettings] = useState<NonNullable<Parameters<typeof getBooleanSetting>[0]>>([]);
+  useEffect(() => {
+    if (!queueIsApiMode) return;
+    let cancelled = false;
+    apiClient
+      .getPublicSystemSettings()
+      .then((data) => {
+        if (!cancelled) setPublicSettings(Array.isArray(data) ? (data as any) : []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [queueIsApiMode]);
   const shiftControlEnabled = useMemo(
-    () => getBooleanSetting(queueState.settings, "operatorShiftControlEnabled", true),
-    [queueState.settings],
+    () =>
+      getBooleanSetting(
+        publicSettings.some((item) => item.key === "operatorShiftControlEnabled")
+          ? publicSettings
+          : queueState.settings,
+        "operatorShiftControlEnabled",
+        true,
+      ),
+    [publicSettings, queueState.settings],
   );
 
   /* Modo simple: Enter finaliza el turno actual y llama al siguiente; "No vino" marca ausente y llama al siguiente */
