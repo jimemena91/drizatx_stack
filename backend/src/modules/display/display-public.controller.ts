@@ -25,6 +25,9 @@ const PUBLIC_SETTING_KEYS = new Set<string>([
   'signageShowWaitingList',
   'signageShowFlowSummary',
   'signageShowKeyIndicators',
+  'terminalShowPriorityElderly',
+  'terminalShowPriorityPregnant',
+  'terminalShowPriorityMobility',
 ]);
 
 function toIso(value?: Date | string | null): string | null {
