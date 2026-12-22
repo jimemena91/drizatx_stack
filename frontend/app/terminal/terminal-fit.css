@@ -1,0 +1,65 @@
+/**
+ * Terminal de autoservicio — pantalla de selección de servicios sin scroll.
+ *
+ * Solo estilos y solo en pantalla (no toca la impresión del ticket).
+ * La grilla ocupa el alto visible y las cards escalan según cuántas filas haya
+ * (--tfit-rows la define page.tsx). Si hubiera demasiados servicios para el alto,
+ * las cards llegan a un mínimo y recién ahí aparece el scroll.
+ */
+@media screen {
+  .terminal-fit {
+    --tfit-cell: calc((100dvh - 12rem) / var(--tfit-rows, 2));
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: 1rem;
+  }
+  .terminal-fit .terminal-fit-wrap {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .terminal-fit .terminal-fit-grid {
+    grid-auto-rows: minmax(6.5rem, 1fr);
+    gap: clamp(0.5rem, 2vh, 1.5rem);
+  }
+  /* El tema Navidad fija tamaños grandes: acá mandan los de "sin scroll". */
+  .terminal-fit > :first-child {
+    padding-top: 0 !important;
+  }
+  .terminal-fit h1 {
+    font-size: clamp(1.5rem, 5vh, 2.5rem) !important;
+    margin-bottom: 0.5rem !important;
+  }
+  .terminal-fit h1 + p {
+    font-size: clamp(1rem, 2.8vh, 1.5rem) !important;
+  }
+  .terminal-fit > :last-child p {
+    font-size: clamp(0.8rem, 2vh, 1.15rem) !important;
+  }
+  .terminal-fit .terminal-fit-card {
+    min-height: 0 !important;
+  }
+  .terminal-fit .terminal-fit-content {
+    padding: clamp(0.4rem, calc(var(--tfit-cell) * 0.05), 2rem) !important;
+    gap: clamp(0.25rem, calc(var(--tfit-cell) * 0.04), 2rem) !important;
+  }
+  .terminal-fit .terminal-fit-icon {
+    flex-shrink: 0 !important;
+    width: clamp(2.25rem, calc(var(--tfit-cell) * 0.32), 6rem) !important;
+    height: clamp(2.25rem, calc(var(--tfit-cell) * 0.32), 6rem) !important;
+  }
+  .terminal-fit .terminal-fit-icon svg {
+    width: 50% !important;
+    height: 50% !important;
+  }
+  .terminal-fit .terminal-fit-title {
+    font-size: clamp(1rem, calc(var(--tfit-cell) * 0.125), 2.5rem) !important;
+    line-height: 1.1;
+  }
+  .terminal-fit .terminal-fit-aud-icon {
+    width: clamp(1.5rem, calc(var(--tfit-cell) * 0.15), 3rem) !important;
+    height: clamp(1.5rem, calc(var(--tfit-cell) * 0.15), 3rem) !important;
+    font-size: clamp(0.9rem, calc(var(--tfit-cell) * 0.07), 1.5rem) !important;
+  }
+}
