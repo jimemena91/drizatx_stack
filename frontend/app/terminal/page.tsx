@@ -16,10 +16,10 @@ import { QRCodeSVG } from "qrcode.react"
 import "./terminal-halloween.css"
 import "./terminal-navidad.css"
 
-const PRIORITY_AUDIENCE: Array<{ label: string; symbol: string }> = [
-  { label: "Personas mayores", symbol: "🧓" },
-  { label: "Embarazadas", symbol: "🤰" },
-  { label: "Movilidad reducida", symbol: "♿" },
+const PRIORITY_AUDIENCE: Array<{ key: string; label: string; symbol: string }> = [
+  { key: "terminalShowPriorityElderly", label: "Personas mayores", symbol: "🧓" },
+  { key: "terminalShowPriorityPregnant", label: "Embarazadas", symbol: "🤰" },
+  { key: "terminalShowPriorityMobility", label: "Movilidad reducida", symbol: "♿" },
 ]
 
 function isPriorityService(service: Service | null | undefined): boolean {
@@ -35,10 +35,14 @@ function isPriorityService(service: Service | null | undefined): boolean {
 function PriorityAudienceIcons({
   className,
   size = "md",
+  visibleKeys,
 }: {
   className?: string
   size?: "sm" | "md"
+  visibleKeys: string[]
 }) {
+  const items = PRIORITY_AUDIENCE.filter((item) => visibleKeys.includes(item.key))
+  if (items.length === 0) return null
   const isSmall = size === "sm"
   const iconWrapperClasses = cn(
     "flex items-center justify-center rounded-full bg-slate-100",
@@ -58,9 +62,9 @@ function PriorityAudienceIcons({
       )}
     >
       <span className="sr-only">
-        Atención prioritaria para personas mayores, embarazadas y con movilidad reducida
+        Atención prioritaria para {items.map((item) => item.label.toLowerCase()).join(", ")}
       </span>
-      {PRIORITY_AUDIENCE.map(({ label, symbol }) => (
+      {items.map(({ label, symbol }) => (
         <div key={label} className="flex flex-col items-center">
           <span className={iconWrapperClasses} aria-hidden="true">
             <span>{symbol}</span>
@@ -117,7 +121,9 @@ export default function TerminalPage() {
   const { getActiveServices } = useServices({ publicMode: true })
   const { createTicket, getTicketsWithRelations } = useTickets({ skipInitialFetch: true, publicMode: true })
   const { findByDni } = useClients({ publicMode: true })
-  const { getSetting } = useSystemSettings({ publicMode: true })
+  const { getSetting, getBoolean } = useSystemSettings({ publicMode: true })
+  // Cada destinatario se puede ocultar por cliente desde Administración (por defecto se muestran).
+  const priorityVisibleKeys = PRIORITY_AUDIENCE.filter((item) => getBoolean(item.key, true)).map((item) => item.key)
 
   // ✅ Bootstrap: si vienen ?bridge=...&token=... desde el .bat, guardarlos y limpiar URL
   useEffect(() => {
@@ -608,7 +614,7 @@ export default function TerminalPage() {
                     <ServiceIcon className="h-12 w-12 text-white" />
                   </div>
                   <h3 className="text-3xl lg:text-4xl font-bold">{service.name}</h3>
-                  {priorityService && <PriorityAudienceIcons className="mt-1" />}
+                  {priorityService && <PriorityAudienceIcons className="mt-1" visibleKeys={priorityVisibleKeys} />}
                   {isSelected && (
                     <div className="mt-2 text-xs font-medium text-blue-600">Seleccionado</div>
                   )}
@@ -642,7 +648,7 @@ export default function TerminalPage() {
                     <GeneratedServiceIcon className="h-5 w-5 text-blue-600" />
                     <p className="font-medium">Servicio: {generatedService?.name}</p>
                   </div>
-                  {isPriorityService(generatedService) && <PriorityAudienceIcons size="sm" className="mt-1" />}
+                  {isPriorityService(generatedService) && <PriorityAudienceIcons size="sm" className="mt-1" visibleKeys={priorityVisibleKeys} />}
                   {hasConfiguredLocation && <p className="text-sm text-gray-600">Lugar: {kioskLocationName}</p>}
                 </div>
 
@@ -690,7 +696,7 @@ export default function TerminalPage() {
             <div className="text-center space-y-3">
               <h3 className="text-xl font-bold">{selectedServiceData?.name}</h3>
               <p className="text-sm text-gray-600">Confirmá el servicio para generar el ticket.</p>
-              {isPriorityService(selectedServiceData) && <PriorityAudienceIcons size="sm" className="mt-1" />}
+              {isPriorityService(selectedServiceData) && <PriorityAudienceIcons size="sm" className="mt-1" visibleKeys={priorityVisibleKeys} />}
             </div>
 
             <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 shadow-sm">
