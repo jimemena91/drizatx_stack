@@ -117,7 +117,9 @@ export default function TerminalPage() {
   const { getActiveServices } = useServices({ publicMode: true })
   const { createTicket, getTicketsWithRelations } = useTickets({ skipInitialFetch: true, publicMode: true })
   const { findByDni } = useClients({ publicMode: true })
-  const { getSetting } = useSystemSettings({ publicMode: true })
+  const { getSetting, getBoolean } = useSystemSettings({ publicMode: true })
+  // Se puede ocultar por cliente desde Administración (por defecto se muestra).
+  const showPriorityAudience = getBoolean("terminalShowPriorityAudience", true)
 
   // ✅ Bootstrap: si vienen ?bridge=...&token=... desde el .bat, guardarlos y limpiar URL
   useEffect(() => {
@@ -608,7 +610,7 @@ export default function TerminalPage() {
                     <ServiceIcon className="h-12 w-12 text-white" />
                   </div>
                   <h3 className="text-3xl lg:text-4xl font-bold">{service.name}</h3>
-                  {priorityService && <PriorityAudienceIcons className="mt-1" />}
+                  {priorityService && showPriorityAudience && <PriorityAudienceIcons className="mt-1" />}
                   {isSelected && (
                     <div className="mt-2 text-xs font-medium text-blue-600">Seleccionado</div>
                   )}
@@ -642,7 +644,7 @@ export default function TerminalPage() {
                     <GeneratedServiceIcon className="h-5 w-5 text-blue-600" />
                     <p className="font-medium">Servicio: {generatedService?.name}</p>
                   </div>
-                  {isPriorityService(generatedService) && <PriorityAudienceIcons size="sm" className="mt-1" />}
+                  {isPriorityService(generatedService) && showPriorityAudience && <PriorityAudienceIcons size="sm" className="mt-1" />}
                   {hasConfiguredLocation && <p className="text-sm text-gray-600">Lugar: {kioskLocationName}</p>}
                 </div>
 
@@ -690,7 +692,7 @@ export default function TerminalPage() {
             <div className="text-center space-y-3">
               <h3 className="text-xl font-bold">{selectedServiceData?.name}</h3>
               <p className="text-sm text-gray-600">Confirmá el servicio para generar el ticket.</p>
-              {isPriorityService(selectedServiceData) && <PriorityAudienceIcons size="sm" className="mt-1" />}
+              {isPriorityService(selectedServiceData) && showPriorityAudience && <PriorityAudienceIcons size="sm" className="mt-1" />}
             </div>
 
             <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 shadow-sm">
