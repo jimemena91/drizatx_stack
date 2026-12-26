@@ -29,6 +29,7 @@ const PUBLIC_SETTING_KEYS = new Set<string>([
   'terminalShowPriorityPregnant',
   'terminalShowPriorityMobility',
   'operatorShiftControlEnabled',
+  'operatorTransferEnabled',
 ]);
 
 function toIso(value?: Date | string | null): string | null {

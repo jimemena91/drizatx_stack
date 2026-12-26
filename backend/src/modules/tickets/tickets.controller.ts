@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -134,6 +135,25 @@ export class TicketsController {
     @Body() dto: { status: Status },
   ): Promise<Ticket> {
     return this.tickets.updateStatus(id, dto.status);
+  }
+
+  /**
+   * Derivar a otro servicio (CALLED/IN_PROGRESS -> WAITING en el servicio destino).
+   * Conserva número, prioridad y hora de llegada.
+   * PATCH /tickets/:id/transfer  Body: { serviceId: number }
+   */
+  @UseGuards(AuthGuard('jwt'), PermissionsGuard)
+  @Patch(':id/transfer')
+  @Permissions(Permission.SERVE_TICKETS)
+  transfer(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: { serviceId: number },
+  ): Promise<Ticket> {
+    const serviceId = Number(dto?.serviceId);
+    if (!Number.isInteger(serviceId) || serviceId <= 0) {
+      throw new BadRequestException('serviceId inválido');
+    }
+    return this.tickets.transfer(id, serviceId);
   }
 
   /**

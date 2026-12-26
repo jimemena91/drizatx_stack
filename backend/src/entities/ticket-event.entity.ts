@@ -7,6 +7,7 @@ export type TicketEventType =
   | 'STARTED' // comenzó la atención
   | 'ABSENT' // marcado ausente
   | 'REQUEUED' // vuelto a la fila tras estar ausente
+  | 'TRANSFERRED' // derivado a otro servicio (conserva su hora de llegada)
   | 'COMPLETED'
   | 'CANCELLED'
   | 'DAILY_CLOSED'

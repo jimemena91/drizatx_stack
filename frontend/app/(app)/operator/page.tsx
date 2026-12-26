@@ -13,6 +13,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useAuth } from "@/contexts/auth-context";
 import { getDefaultRouteForRole } from "@/lib/auth-utils";
 import { useQueueStatus } from "@/hooks/use-queue-status";
@@ -48,6 +63,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
+  ArrowRightLeft,
   BadgeCheck,
   CheckCircle,
   Circle,
@@ -1107,6 +1123,69 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
       ),
     [publicSettings, queueState.settings],
   );
+
+  /* Derivar ticket a otro servicio (se habilita por cliente desde Administración) */
+  const transferEnabled = useMemo(
+    () =>
+      getBooleanSetting(
+        publicSettings.some((item) => item.key === "operatorTransferEnabled")
+          ? publicSettings
+          : queueState.settings,
+        "operatorTransferEnabled",
+        false,
+      ),
+    [publicSettings, queueState.settings],
+  );
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferTarget, setTransferTarget] = useState<string>("");
+  const [transferBusy, setTransferBusy] = useState(false);
+  const [transferServices, setTransferServices] = useState<
+    Array<{ id: number; name: string }>
+  >([]);
+  const canTransferCurrent =
+    transferEnabled &&
+    !!currentTicket &&
+    (currentTicket.status === "CALLED" || currentTicket.status === "IN_PROGRESS");
+
+  const openTransfer = useCallback(async () => {
+    setTransferTarget("");
+    setTransferOpen(true);
+    try {
+      const list = await apiClient.getPublicServices();
+      setTransferServices(
+        list
+          .filter((svc) => svc.active)
+          .map((svc) => ({ id: svc.id, name: svc.name })),
+      );
+    } catch {
+      setTransferServices([]);
+    }
+  }, []);
+
+  const confirmTransfer = useCallback(async () => {
+    if (!currentTicket || !transferTarget) return;
+    const target = transferServices.find((svc) => String(svc.id) === transferTarget);
+    setTransferBusy(true);
+    try {
+      await apiClient.transferTicket(currentTicket.id, Number(transferTarget));
+      addToast({
+        type: "success",
+        title: "Ticket derivado",
+        description: `El turno ${currentTicket.number} pasó a ${target?.name ?? "otro servicio"} y conserva su lugar en la fila.`,
+      });
+      setTransferOpen(false);
+      await refreshQueue();
+    } catch (error) {
+      addToast({
+        type: "error",
+        title: "No se pudo derivar el ticket",
+        description: error instanceof Error ? error.message : "Intentá de nuevo.",
+      });
+      await refreshQueue();
+    } finally {
+      setTransferBusy(false);
+    }
+  }, [addToast, currentTicket, refreshQueue, transferServices, transferTarget]);
 
     const handleCallNext = useCallback(
     async (reason: "manual" | "auto" = "manual") => {
@@ -2441,6 +2520,19 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
                             )}
                           </div>
                         )}
+                        {canTransferCurrent && (
+                          <div className="mt-4">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={openTransfer}
+                              className="w-full justify-start gap-3 rounded-xl border-white/20 bg-white/5 py-6 text-white hover:bg-white/10"
+                            >
+                              <ArrowRightLeft className="h-5 w-5" />
+                              Derivar a otro servicio
+                            </Button>
+                          </div>
+                        )}
                       </div>
 
                       <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-5 sm:p-6 text-sm text-slate-200/80">
@@ -3024,6 +3116,54 @@ function OperatorContent({ operatorId }: { operatorId: number | null }) {
             </Alert>
           )}
       </div>
+
+      <Dialog open={transferOpen} onOpenChange={(open) => !transferBusy && setTransferOpen(open)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Derivar a otro servicio</DialogTitle>
+            <DialogDescription>
+              {currentTicket
+                ? `El turno ${currentTicket.number} vuelve a la fila del servicio que elijas, con su mismo número y en el lugar que le corresponde por su hora de llegada.`
+                : "Elegí el servicio al que pasa el ticket."}
+            </DialogDescription>
+          </DialogHeader>
+          <Select value={transferTarget} onValueChange={setTransferTarget}>
+            <SelectTrigger>
+              <SelectValue placeholder="Elegí el servicio" />
+            </SelectTrigger>
+            <SelectContent>
+              {transferServices
+                .filter(
+                  (svc) =>
+                    svc.id !==
+                    Number(currentTicket?.service?.id ?? currentTicket?.serviceId),
+                )
+                .map((svc) => (
+                  <SelectItem key={svc.id} value={String(svc.id)}>
+                    {svc.name}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setTransferOpen(false)}
+              disabled={transferBusy}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={confirmTransfer}
+              disabled={!transferTarget || transferBusy}
+            >
+              {transferBusy ? "Derivando..." : "Derivar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
