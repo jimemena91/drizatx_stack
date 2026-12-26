@@ -679,3 +679,95 @@ describe('TicketsService.markAbsent', () => {
     expect(transactionRepo.save).toHaveBeenCalled();
   });
 });
+
+describe('TicketsService.transfer', () => {
+  let service: TicketsService;
+  let manager: any;
+  let systemSettings: any;
+  let queueEvents: any;
+  let ticket: any;
+
+  const build = () => {
+    manager = {
+      findOne: jest.fn(),
+      update: jest.fn().mockResolvedValue(undefined),
+      getRepository: jest.fn(() => ({
+        insert: jest.fn().mockResolvedValue(undefined),
+        save: jest.fn().mockResolvedValue(undefined),
+        create: jest.fn((x) => x),
+        findOne: jest.fn().mockResolvedValue(null),
+      })),
+    };
+    const dataSource = { transaction: jest.fn((cb: any) => cb(manager)) };
+    systemSettings = { find: jest.fn().mockResolvedValue({ value: 'true' }) };
+    queueEvents = { emitQueueUpdated: jest.fn(), emitTicketCalled: jest.fn() };
+
+    service = new TicketsService(
+      dataSource as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      systemSettings as any,
+      { save: jest.fn(), create: jest.fn((x) => x) } as any,
+      queueEvents as any,
+      { evaluate: jest.fn() } as any,
+    );
+  };
+
+  beforeEach(() => {
+    build();
+    ticket = {
+      id: 10,
+      number: 'A001',
+      serviceId: 1,
+      status: Status.IN_PROGRESS,
+      operatorId: 5,
+      createdAt: new Date('2026-12-26T10:00:00Z'),
+    };
+    manager.findOne.mockImplementation(async (entity: any) => {
+      const name = entity?.name;
+      if (name === 'Ticket') return { ...ticket };
+      if (name === 'Service') return { id: 2, name: 'Caja', active: true };
+      return null;
+    });
+  });
+
+  it('rejects when the client did not enable transfers', async () => {
+    systemSettings.find.mockResolvedValue({ value: 'false' });
+    await expect(service.transfer(10, 2)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(manager.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects tickets that are not called or in progress', async () => {
+    ticket.status = Status.WAITING;
+    await expect(service.transfer(10, 2)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('rejects transferring to the same service', async () => {
+    await expect(service.transfer(10, 1)).rejects.toThrow('ya pertenece');
+  });
+
+  it('moves the ticket back to waiting in the target service without touching arrival time, number or priority', async () => {
+    await service.transfer(10, 2);
+
+    expect(manager.update).toHaveBeenCalledTimes(1);
+    const [, id, changes] = manager.update.mock.calls[0];
+    expect(id).toBe(10);
+    expect(changes).toMatchObject({
+      serviceId: 2,
+      status: Status.WAITING,
+      operatorId: null,
+      calledAt: null,
+      startedAt: null,
+    });
+    expect(changes).not.toHaveProperty('createdAt');
+    expect(changes).not.toHaveProperty('requeuedAt');
+    expect(changes).not.toHaveProperty('number');
+    expect(changes).not.toHaveProperty('priorityLevel');
+    expect(queueEvents.emitQueueUpdated).toHaveBeenCalledTimes(2);
+  });
+});

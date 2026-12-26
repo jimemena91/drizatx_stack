@@ -97,6 +97,7 @@ type SettingsFormState = {
   autoCallNext: boolean
   operatorSimpleMode: boolean
   operatorShiftControlEnabled: boolean
+  operatorTransferEnabled: boolean
   terminalShowPriorityElderly: boolean
   terminalShowPriorityPregnant: boolean
   terminalShowPriorityMobility: boolean
@@ -145,6 +146,7 @@ const DEFAULT_SETTINGS_FORM: SettingsFormState = {
   autoCallNext: false,
   operatorSimpleMode: false,
   operatorShiftControlEnabled: true,
+  operatorTransferEnabled: false,
   terminalShowPriorityElderly: true,
   terminalShowPriorityPregnant: true,
   terminalShowPriorityMobility: true,
@@ -208,6 +210,7 @@ const BOOLEAN_FIELDS: Array<keyof SettingsFormState> = [
   "autoCallNext",
   "operatorSimpleMode",
   "operatorShiftControlEnabled",
+  "operatorTransferEnabled",
   "terminalShowPriorityElderly",
   "terminalShowPriorityPregnant",
   "terminalShowPriorityMobility",
@@ -236,6 +239,9 @@ const SETTINGS_METADATA: Record<keyof SettingsFormState, { description: string |
   },
   operatorShiftControlEnabled: {
     description: "Mostrar al operador los controles de jornada (iniciar, descanso, finalizar)",
+  },
+  operatorTransferEnabled: {
+    description: "Permitir al operador derivar un ticket a otro servicio (conserva su lugar por hora de llegada)",
   },
   terminalShowPriorityElderly: { description: "Mostrar \"Personas mayores\" en atención prioritaria de la terminal" },
   terminalShowPriorityPregnant: { description: "Mostrar \"Embarazadas\" en atención prioritaria de la terminal" },
@@ -3200,6 +3206,21 @@ useEffect(() => {
                           id="shift-control"
                           checked={settingsForm.operatorShiftControlEnabled}
                           onCheckedChange={(checked) => updateSettingField("operatorShiftControlEnabled", checked)}
+                          className="data-[state=checked]:bg-primary"
+                          disabled={disableSettingsForm}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label htmlFor="transfer-enabled">Derivar tickets a otro servicio</Label>
+                          <p className="text-xs text-muted-foreground">
+                            Agrega el botón "Derivar" en el panel del operador. El ticket conserva su número y su lugar en la fila según la hora en que llegó.
+                          </p>
+                        </div>
+                        <Switch
+                          id="transfer-enabled"
+                          checked={settingsForm.operatorTransferEnabled}
+                          onCheckedChange={(checked) => updateSettingField("operatorTransferEnabled", checked)}
                           className="data-[state=checked]:bg-primary"
                           disabled={disableSettingsForm}
                         />

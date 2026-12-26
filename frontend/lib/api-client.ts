@@ -177,6 +177,7 @@ export type TicketRouteEventType =
   | "STARTED"
   | "ABSENT"
   | "REQUEUED"
+  | "TRANSFERRED"
   | "COMPLETED"
   | "CANCELLED"
   | "DAILY_CLOSED"
@@ -2102,6 +2103,11 @@ class ApiClient {
 
   async completeTicket(ticketId: number): Promise<Ticket> {
     return this.request<Ticket>("PATCH", `/api/tickets/${ticketId}/complete`, undefined, { expectedOk: [200] });
+  }
+
+  /** Deriva un ticket a otro servicio conservando número, prioridad y hora de llegada. */
+  async transferTicket(ticketId: number, serviceId: number): Promise<Ticket> {
+    return this.request<Ticket>("PATCH", `/api/tickets/${ticketId}/transfer`, { serviceId }, { expectedOk: [200] });
   }
 
   async markAbsent(ticketId: number): Promise<Ticket> {
