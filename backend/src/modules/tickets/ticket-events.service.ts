@@ -177,7 +177,7 @@ export function buildRouteTimings(
     if (event.type === 'ABSENT') seenAbsent = true;
 
     if (seconds === null) return;
-    if (event.type === 'CREATED' || event.type === 'REQUEUED') summary.waitingSeconds += seconds;
+    if (event.type === 'CREATED' || event.type === 'REQUEUED' || event.type === 'TRANSFERRED') summary.waitingSeconds += seconds;
     else if (event.type === 'ABSENT') summary.absentSeconds += seconds;
     else if (event.type === 'CALLED' || event.type === 'TAKEN_FROM_ABSENT') summary.calledSeconds += seconds;
     else if (event.type === 'STARTED') summary.attentionSeconds += seconds;

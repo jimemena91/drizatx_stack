@@ -20,6 +20,7 @@ import { ClientsService } from '../../modules/clients/clients.service';
 import { SystemSettingsService } from '../../modules/system-settings/system-settings.service';
 import { QueueEventsService } from '../queue-events/queue-events.service';
 import { AuditLog, type AuditLogActorSnapshot } from '../../entities/audit-log.entity';
+import { recordTicketEvent } from './ticket-events.recorder';
 import { Status } from '../../common/enums/status.enum'; // ⬅️ enum fuente de verdad (incluye ABSENT)
 import { MetricsPolicyService } from '../metrics-policy/metrics-policy.service';
 import { TicketEventsService } from './ticket-events.service';
@@ -989,6 +990,115 @@ export class TicketsService {
       await m.save(t);
       return t;
     });
+  }
+
+  /**
+   * Deriva un ticket (CALLED / IN_PROGRESS) a otro servicio.
+   *
+   * Es el mismo ticket: conserva número, QR, seguimiento, prioridad y hora de
+   * llegada, así que en la fila del servicio destino ocupa el lugar que le
+   * corresponde por cuánto esperó (la fila se ordena por prioridad y luego por
+   * `COALESCE(requeued_at, created_at)`). Vuelve a WAITING y libera al operador.
+   *
+   * Solo funciona si el cliente lo habilitó (`operatorTransferEnabled`).
+   */
+  async transfer(ticketId: number, targetServiceId: number): Promise<Ticket> {
+    const enabled = await this.systemSettings
+      .find('operatorTransferEnabled')
+      .then((setting) => String(setting?.value ?? '').toLowerCase() === 'true')
+      .catch(() => false);
+    if (!enabled) {
+      throw new ForbiddenException('La derivación de tickets no está habilitada.');
+    }
+
+    const result = await this.dataSource.transaction(async (m) => {
+      const t = await m.findOne(Ticket, {
+        where: { id: ticketId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!t) throw new NotFoundException('Ticket no existe');
+
+      if (t.status !== Status.CALLED && t.status !== Status.IN_PROGRESS) {
+        throw new ConflictException('Solo se puede derivar un ticket llamado o en atención');
+      }
+      if (t.serviceId === targetServiceId) {
+        throw new BadRequestException('El ticket ya pertenece a ese servicio');
+      }
+
+      const target = await m.findOne(ServiceEntity, { where: { id: targetServiceId } });
+      if (!target) throw new NotFoundException('El servicio destino no existe');
+      if (target.active === false) {
+        throw new BadRequestException('El servicio destino no está activo');
+      }
+
+      const previousStatus = t.status;
+      const previousServiceId = t.serviceId;
+      const previousOperatorId = t.operatorId ?? null;
+      const { operatorId, snapshot } = await this.buildOperatorAuditSnapshot(m, previousOperatorId);
+      const now = new Date();
+
+      // UPDATE directo (no `save()`): el historial lo deja este método con un único evento "derivado".
+      await m.update(Ticket, t.id, {
+        serviceId: targetServiceId,
+        status: Status.WAITING,
+        operatorId: null,
+        calledAt: null,
+        startedAt: null,
+        attentionStartSource: null,
+      } as any);
+
+      await recordTicketEvent(m, {
+        ticketId: t.id,
+        ticketNumber: t.number,
+        serviceId: targetServiceId,
+        eventType: 'TRANSFERRED',
+        previousStatus,
+        newStatus: Status.WAITING,
+        operatorId,
+        occurredAt: now,
+      });
+
+      if (this.auditRepo) {
+        try {
+          await m.getRepository(AuditLog).save(
+            m.getRepository(AuditLog).create({
+              eventType: 'TICKET_TRANSFER',
+              action: 'Derivación de ticket',
+              target: `Ticket ${t.number}`,
+              description: `Ticket ${t.number} derivado al servicio "${target.name}".`,
+              severity: 'low',
+              actorId: operatorId ?? null,
+              actorName: snapshot?.name ?? snapshot?.username ?? null,
+              actorRole: snapshot?.primaryRole ?? null,
+              actorSnapshot: snapshot,
+              ip: null,
+              source: 'Panel operador',
+              tags: ['tickets', 'transfer'],
+              changes: [{ field: 'serviceId', before: previousServiceId, after: targetServiceId }],
+              metadata: {
+                ticketId: t.id,
+                ticketNumber: t.number,
+                fromServiceId: previousServiceId,
+                toServiceId: targetServiceId,
+                previousStatus,
+                operatorId: operatorId ?? null,
+              },
+            }),
+          );
+        } catch (error) {
+          this.logger.warn(
+            `No se pudo auditar la derivación del ticket ${t.id}: ${(error as any)?.message ?? error}`,
+          );
+        }
+      }
+
+      const saved = await m.findOne(Ticket, { where: { id: t.id } });
+      return { ticket: saved ?? t, previousServiceId };
+    });
+
+    this.queueEvents.emitQueueUpdated({ ticketId: result.ticket.id, serviceId: targetServiceId });
+    this.queueEvents.emitQueueUpdated({ ticketId: result.ticket.id, serviceId: result.previousServiceId });
+    return result.ticket;
   }
 
   async registerQrScan(ticketId: number): Promise<Ticket> {
